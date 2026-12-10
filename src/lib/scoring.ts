@@ -54,6 +54,19 @@ export function replayKeystrokes(
     const expectedWord = expectedWords[currentWordIndex];
     const currentTyped = typedWords[currentWordIndex];
 
+    if (key === "CtrlBackspace") {
+      if (currentTyped.length > 0) {
+        typedWords[currentWordIndex] = "";
+      } else if (currentWordIndex > 0) {
+        const prevIndex = currentWordIndex - 1;
+        if (typedWords[prevIndex] !== expectedWords[prevIndex]) {
+          currentWordIndex = prevIndex;
+          typedWords[prevIndex] = "";
+        }
+      }
+      continue;
+    }
+
     if (key === "Backspace") {
       if (currentTyped.length > 0) {
         typedWords[currentWordIndex] = currentTyped.slice(0, -1);

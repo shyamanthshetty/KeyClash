@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,8 +14,12 @@ import {
   type MouseEvent,
 } from "react";
 import type { KeystrokeEvent } from "@/lib/db/schema";
-import { replayKeystrokes, score, type ScoreResult } from "@/lib/scoring";
+import { score, type ScoreResult } from "@/lib/scoring";
 import { generateChallengeWords } from "@/lib/words";
+import {
+  VisualKeyboard,
+  type VisualKeyboardHandle,
+} from "@/components/typing/VisualKeyboard";
 
 export interface TypingTestProps {
   seed: string;
@@ -21,8 +27,90 @@ export interface TypingTestProps {
   amount: number;
   allowRestart?: boolean;
   disabled?: boolean;
+  onRestart?: () => void;
   onComplete: (keystrokes: KeystrokeEvent[], previewScore: ScoreResult) => void | Promise<void>;
 }
+
+const MAX_EXTRA_CHARS_PER_WORD = 12;
+
+interface WordItemProps {
+  word: string;
+  typed: string;
+  isCurrent: boolean;
+  isPast: boolean;
+  activeRef?: React.Ref<HTMLSpanElement>;
+  caretTargetRef?: React.Ref<HTMLSpanElement>;
+}
+
+const WordItem = memo(function WordItem({
+  word,
+  typed,
+  isCurrent,
+  isPast,
+  activeRef,
+  caretTargetRef,
+}: WordItemProps) {
+  const hasWordError = isPast && typed !== word;
+  const extraChars = typed.length > word.length ? typed.slice(word.length) : "";
+
+  return (
+    <span
+      ref={activeRef}
+      className={`inline-flex ${
+        hasWordError
+          ? "underline decoration-[#ca4754]/80 decoration-2 underline-offset-4"
+          : ""
+      }`}
+    >
+      {word.split("").map((char, cIdx) => {
+        const typedChar = typed[cIdx];
+        const isCaretHere = isCurrent && cIdx === typed.length;
+
+        let colorClass = "text-[#646669]";
+        if (typedChar !== undefined) {
+          colorClass = typedChar === char ? "text-[#d1d0c5]" : "text-[#ca4754]";
+        }
+
+        return (
+          <span
+            key={cIdx}
+            ref={isCaretHere ? caretTargetRef : undefined}
+            className={colorClass}
+          >
+            {char}
+          </span>
+        );
+      })}
+
+      {extraChars.split("").map((extra, eIdx) => {
+        const isCaretHere =
+          isCurrent && typed.length === word.length + eIdx;
+        return (
+          <span
+            key={`extra-${eIdx}`}
+            ref={isCaretHere ? caretTargetRef : undefined}
+            className="text-[#7e2a33]"
+          >
+            {extra}
+          </span>
+        );
+      })}
+
+      {isCurrent && typed.length >= word.length && (
+        <span
+          ref={
+            typed.length >= word.length + extraChars.length
+              ? caretTargetRef
+              : undefined
+          }
+          className="inline-block w-0"
+        >
+          {"\u200b"}
+        </span>
+      )}
+    </span>
+  );
+});
 
 export function TypingTest({
   seed,
@@ -30,6 +118,7 @@ export function TypingTest({
   amount,
   allowRestart = false,
   disabled = false,
+  onRestart,
   onComplete,
 }: TypingTestProps) {
   const words = useMemo(
@@ -37,32 +126,39 @@ export function TypingTest({
     [seed, mode, amount]
   );
 
-  const [keystrokes, setKeystrokes] = useState<KeystrokeEvent[]>([]);
+  const [typedWords, setTypedWords] = useState<string[]>(() => words.map(() => ""));
+  const [currentWordIndex, setCurrentWordIndex] = useState(0);
   const [started, setStarted] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [finalResult, setFinalResult] = useState<ScoreResult | null>(null);
   const [focused, setFocused] = useState(true);
+  const [tabArmed, setTabArmed] = useState(false);
+  const [showKeyboard, setShowKeyboard] = useState(true);
   const [timeLeftMs, setTimeLeftMs] = useState<number>(
     mode === "time" ? amount * 1000 : 0
   );
-  const [elapsedMs, setElapsedMs] = useState<number>(0);
+  const [liveWpm, setLiveWpm] = useState(0);
 
   const startPerfRef = useRef<number | null>(null);
   const keystrokesRef = useRef<KeystrokeEvent[]>([]);
+  const typedWordsRef = useRef<string[]>(words.map(() => ""));
+  const currentWordIndexRef = useRef(0);
   const completedRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const wordsWrapperRef = useRef<HTMLDivElement>(null);
   const activeWordRef = useRef<HTMLSpanElement>(null);
-
-  const replay = useMemo(
-    () => replayKeystrokes(words, keystrokes, mode),
-    [words, keystrokes, mode]
-  );
+  const caretTargetRef = useRef<HTMLSpanElement>(null);
+  const caretElRef = useRef<HTMLSpanElement>(null);
+  const tabTimerRef = useRef<number | null>(null);
+  const keyboardRef = useRef<VisualKeyboardHandle>(null);
 
   const finishTest = useCallback(
     (finalKeystrokes: KeystrokeEvent[]) => {
       if (completedRef.current) return;
       completedRef.current = true;
-      setFinished(true);
       const preview = score(words, finalKeystrokes, { mode, amount });
+      setFinalResult(preview);
+      setFinished(true);
       void onComplete(finalKeystrokes, preview);
     },
     [words, mode, amount, onComplete]
@@ -70,38 +166,102 @@ export function TypingTest({
 
   const resetTest = useCallback(() => {
     if (!allowRestart) return;
+    if (onRestart) {
+      onRestart();
+      return;
+    }
+    if (tabTimerRef.current) {
+      window.clearTimeout(tabTimerRef.current);
+      tabTimerRef.current = null;
+    }
+    const empty = words.map(() => "");
     startPerfRef.current = null;
     keystrokesRef.current = [];
+    typedWordsRef.current = empty;
+    currentWordIndexRef.current = 0;
     completedRef.current = false;
-    setKeystrokes([]);
+    setTypedWords(empty);
+    setCurrentWordIndex(0);
     setStarted(false);
     setFinished(false);
+    setFinalResult(null);
+    setTabArmed(false);
     setTimeLeftMs(mode === "time" ? amount * 1000 : 0);
-    setElapsedMs(0);
-    containerRef.current?.focus();
-  }, [allowRestart, mode, amount]);
+    setLiveWpm(0);
+    window.requestAnimationFrame(() => {
+      containerRef.current?.focus();
+    });
+  }, [allowRestart, onRestart, words, mode, amount]);
+
+  // Global Tab + Enter quick-restart shortcut when allowRestart is enabled
+  useEffect(() => {
+    if (!allowRestart) return;
+
+    function handleGlobalKeyDown(e: globalThis.KeyboardEvent) {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        setTabArmed(true);
+        if (tabTimerRef.current) window.clearTimeout(tabTimerRef.current);
+        tabTimerRef.current = window.setTimeout(() => {
+          setTabArmed(false);
+        }, 2500);
+        return;
+      }
+
+      if (e.key === "Enter" && tabTimerRef.current !== null) {
+        e.preventDefault();
+        resetTest();
+      }
+    }
+
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleGlobalKeyDown);
+      if (tabTimerRef.current) {
+        window.clearTimeout(tabTimerRef.current);
+      }
+    };
+  }, [allowRestart, resetTest]);
 
   // Focus typing area on mount
   useEffect(() => {
     containerRef.current?.focus();
   }, []);
 
-  // Scroll active word into view smoothly
+  // Scroll active word into view when advancing words
   useEffect(() => {
     activeWordRef.current?.scrollIntoView({
       block: "nearest",
-      behavior: "smooth",
+      behavior: "auto",
     });
-  }, [replay.currentWordIndex]);
+  }, [currentWordIndex]);
 
-  // Timer loop while test is running
+  // Measure target character position to glide the single caret smoothly via DOM ref (zero extra renders)
+  const currentTypedWord = typedWords[currentWordIndex] ?? "";
+  useLayoutEffect(() => {
+    const wrapper = wordsWrapperRef.current;
+    const target = caretTargetRef.current;
+    const caret = caretElRef.current;
+    if (!wrapper || !target || !caret) return;
+
+    const wrapperRect = wrapper.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const x = Math.round(targetRect.left - wrapperRect.left);
+    const y = Math.round(targetRect.top - wrapperRect.top + 3);
+    const height = Math.max(20, Math.round(targetRect.height - 6));
+
+    caret.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    caret.style.height = `${height}px`;
+  }, [currentWordIndex, currentTypedWord, finished]);
+
+  // Timer + throttled live WPM update
   useEffect(() => {
     if (!started || finished) return;
 
+    let tick = 0;
     const interval = window.setInterval(() => {
       if (startPerfRef.current === null) return;
       const elapsed = performance.now() - startPerfRef.current;
-      setElapsedMs(elapsed);
 
       if (mode === "time") {
         const remaining = Math.max(0, amount * 1000 - elapsed);
@@ -109,19 +269,69 @@ export function TypingTest({
         if (remaining <= 0) {
           window.clearInterval(interval);
           finishTest(keystrokesRef.current);
+          return;
         }
       }
-    }, 50);
+
+      tick++;
+      if (tick % 2 === 0 && elapsed >= 500) {
+        const preview = score(words, keystrokesRef.current, {
+          mode: "words",
+          amount,
+        });
+        setLiveWpm(preview.wpm);
+      }
+    }, 100);
 
     return () => window.clearInterval(interval);
-  }, [started, finished, mode, amount, finishTest]);
+  }, [started, finished, mode, amount, words, finishTest]);
 
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (disabled || finished || completedRef.current) return;
 
-    // Block modifier shortcuts (Ctrl+V, Cmd+V, etc.)
+    // Handle Ctrl+Backspace / Alt+Backspace (Option+Backspace on macOS) to clear whole word
+    if ((e.ctrlKey || e.altKey) && e.key === "Backspace") {
+      e.preventDefault();
+      keyboardRef.current?.pressKey(e.code, "correct");
+      if (startPerfRef.current === null) return;
+
+      const t = Math.max(0, Math.round(performance.now() - startPerfRef.current));
+      keystrokesRef.current.push({ k: "CtrlBackspace", t });
+
+      const idx = currentWordIndexRef.current;
+      const currentTyped = typedWordsRef.current[idx];
+      if (currentTyped.length > 0) {
+        typedWordsRef.current[idx] = "";
+        setTypedWords((prev) => {
+          const copy = prev.slice();
+          copy[idx] = "";
+          return copy;
+        });
+      } else if (idx > 0) {
+        const prevIdx = idx - 1;
+        if (typedWordsRef.current[prevIdx] !== words[prevIdx]) {
+          currentWordIndexRef.current = prevIdx;
+          typedWordsRef.current[prevIdx] = "";
+          setCurrentWordIndex(prevIdx);
+          setTypedWords((prev) => {
+            const copy = prev.slice();
+            copy[prevIdx] = "";
+            return copy;
+          });
+        }
+      }
+      return;
+    }
+
     if (e.ctrlKey || e.metaKey || e.altKey) {
-      if (e.key.toLowerCase() === "v") e.preventDefault();
+      const lower = e.key.toLowerCase();
+      if (lower === "v" || lower === "c" || lower === "x" || lower === "a") {
+        e.preventDefault();
+      }
+      return;
+    }
+
+    if (e.key === "Tab" || e.key === "Enter") {
       return;
     }
 
@@ -133,20 +343,81 @@ export function TypingTest({
 
     const now = performance.now();
     if (startPerfRef.current === null) {
-      // Do not start timer on Backspace or Space before any character
       if (key === "Backspace" || key === " ") return;
       startPerfRef.current = now;
       setStarted(true);
     }
 
     const t = Math.max(0, Math.round(now - startPerfRef.current));
-    const nextEvents = [...keystrokesRef.current, { k: key, t }];
-    keystrokesRef.current = nextEvents;
-    setKeystrokes(nextEvents);
+    keystrokesRef.current.push({ k: key, t });
 
-    const nextReplay = replayKeystrokes(words, nextEvents, mode);
-    if (nextReplay.finished) {
-      finishTest(nextEvents);
+    const idx = currentWordIndexRef.current;
+    if (idx >= words.length) return;
+
+    const expectedWord = words[idx];
+    const currentTyped = typedWordsRef.current[idx];
+
+    if (key === "Backspace") {
+      keyboardRef.current?.pressKey(e.code, "correct");
+      if (currentTyped.length > 0) {
+        const nextTyped = currentTyped.slice(0, -1);
+        typedWordsRef.current[idx] = nextTyped;
+        setTypedWords((prev) => {
+          const copy = prev.slice();
+          copy[idx] = nextTyped;
+          return copy;
+        });
+      } else if (idx > 0) {
+        const prevIdx = idx - 1;
+        if (typedWordsRef.current[prevIdx] !== words[prevIdx]) {
+          currentWordIndexRef.current = prevIdx;
+          setCurrentWordIndex(prevIdx);
+        }
+      }
+      return;
+    }
+
+    if (key === " ") {
+      if (currentTyped.length === 0) {
+        keyboardRef.current?.pressKey(e.code, "wrong");
+        return;
+      }
+
+      keyboardRef.current?.pressKey(
+        e.code,
+        currentTyped === expectedWord ? "correct" : "wrong"
+      );
+
+      if (idx === words.length - 1) {
+        finishTest(keystrokesRef.current);
+      } else {
+        const nextIdx = idx + 1;
+        currentWordIndexRef.current = nextIdx;
+        setCurrentWordIndex(nextIdx);
+      }
+      return;
+    }
+
+    if (currentTyped.length >= expectedWord.length + MAX_EXTRA_CHARS_PER_WORD) {
+      keyboardRef.current?.pressKey(e.code, "wrong");
+      return;
+    }
+
+    const isCorrectChar =
+      currentTyped.length < expectedWord.length &&
+      key === expectedWord[currentTyped.length];
+    keyboardRef.current?.pressKey(e.code, isCorrectChar ? "correct" : "wrong");
+
+    const nextTyped = currentTyped + key;
+    typedWordsRef.current[idx] = nextTyped;
+    setTypedWords((prev) => {
+      const copy = prev.slice();
+      copy[idx] = nextTyped;
+      return copy;
+    });
+
+    if (mode === "words" && idx === words.length - 1 && nextTyped === expectedWord) {
+      finishTest(keystrokesRef.current);
     }
   }
 
@@ -156,16 +427,76 @@ export function TypingTest({
     e.preventDefault();
   }
 
-  const liveWpm = useMemo(() => {
-    if (!started || elapsedMs < 500) return 0;
-    const preview = score(words, keystrokes, {
-      mode: "words",
-      amount,
-    });
-    return preview.wpm;
-  }, [started, elapsedMs, words, keystrokes, amount]);
-
   const timeSecondsDisplay = Math.ceil(timeLeftMs / 1000);
+
+  if (finished && finalResult) {
+    return (
+      <div className="flex flex-col justify-between gap-6 rounded-2xl border border-zinc-800 bg-[#323437] p-7 sm:p-9">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-700/60 pb-5">
+          <div>
+            <div className="text-xs font-medium uppercase tracking-wider text-[#646669]">
+              {mode === "time" ? `${amount}s time` : `${amount} words`}
+            </div>
+            <h2 className="mt-1 text-2xl font-semibold text-[#d1d0c5]">
+              Run Complete
+            </h2>
+          </div>
+
+          {allowRestart && (
+            <button
+              type="button"
+              onClick={resetTest}
+              className="rounded-lg bg-[#e2b714] px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-[#f0c72f]"
+            >
+              Try Again
+            </button>
+          )}
+        </div>
+
+        <div className="grid gap-8 sm:grid-cols-4">
+          <div>
+            <div className="text-sm uppercase tracking-wider text-[#646669]">wpm</div>
+            <div className="mt-2 font-mono text-6xl font-bold text-[#e2b714]">
+              {finalResult.wpm}
+            </div>
+          </div>
+
+          <div>
+            <div className="text-sm uppercase tracking-wider text-[#646669]">accuracy</div>
+            <div className="mt-2 font-mono text-6xl font-bold text-[#d1d0c5]">
+              {finalResult.accuracy}%
+            </div>
+          </div>
+
+          <div>
+            <div className="text-sm uppercase tracking-wider text-[#646669]">raw wpm</div>
+            <div className="mt-2 font-mono text-4xl font-semibold text-[#d1d0c5]">
+              {finalResult.rawWpm}
+            </div>
+          </div>
+
+          <div>
+            <div className="text-sm uppercase tracking-wider text-[#646669]">status</div>
+            <div className="mt-3 font-mono text-sm">
+              {finalResult.flagged ? (
+                <span className="rounded-md bg-[#ca4754]/20 px-3 py-1.5 text-[#ca4754]">
+                  Flagged ({finalResult.flagReasons.join(", ")})
+                </span>
+              ) : (
+                <span className="rounded-md bg-emerald-500/15 px-3 py-1.5 text-emerald-400">
+                  Clean
+                </span>
+              )}
+            </div>
+            <div className="mt-3 font-mono text-xs text-[#646669]">
+              {finalResult.correctChars} correct chars ·{" "}
+              {(finalResult.elapsedMs / 1000).toFixed(1)}s
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -173,33 +504,46 @@ export function TypingTest({
       <div className="flex items-center justify-between px-1 font-mono text-sm">
         <div className="flex items-center gap-6">
           {mode === "time" ? (
-            <span className="text-2xl font-bold text-amber-400">
-              {timeSecondsDisplay}s
+            <span className="text-2xl font-bold text-[#e2b714]">
+              {timeSecondsDisplay}
             </span>
           ) : (
-            <span className="text-2xl font-bold text-amber-400">
-              {Math.min(replay.currentWordIndex + (replay.finished ? 1 : 0), words.length)}
-              <span className="text-zinc-500">/{words.length}</span>
+            <span className="text-2xl font-bold text-[#e2b714]">
+              {Math.min(currentWordIndex + (finished ? 1 : 0), words.length)}
+              <span className="text-[#646669]">/{words.length}</span>
             </span>
           )}
 
-          <span className="text-zinc-400">
-            <span className="font-semibold text-zinc-200">{liveWpm}</span> WPM
+          <span className="text-[#646669]">
+            <span className="font-semibold text-[#d1d0c5]">{liveWpm}</span> wpm
           </span>
         </div>
 
-        {allowRestart && (
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={resetTest}
-            className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
+            onClick={() => {
+              setShowKeyboard((v) => !v);
+              containerRef.current?.focus();
+            }}
+            className="hidden rounded-lg border border-zinc-700/80 bg-[#2c2e31] px-3 py-1.5 text-xs font-medium text-[#d1d0c5] transition-colors hover:bg-zinc-700 md:inline-flex"
           >
-            Restart
+            {showKeyboard ? "Hide Keyboard" : "Show Keyboard"}
           </button>
-        )}
+
+          {allowRestart && (
+            <button
+              type="button"
+              onClick={resetTest}
+              className="rounded-lg border border-zinc-700/80 bg-[#2c2e31] px-3 py-1.5 text-xs font-medium text-[#d1d0c5] transition-colors hover:bg-zinc-700"
+            >
+              Restart
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Typing Canvas */}
+      {/* Typing Canvas (Monkeytype Serika Dark palette) */}
       <div
         ref={containerRef}
         tabIndex={0}
@@ -214,79 +558,63 @@ export function TypingTest({
         onDrop={preventClipboardOrDrop}
         onContextMenu={preventClipboardOrDrop}
         onClick={() => containerRef.current?.focus()}
-        className="relative max-h-56 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 font-mono text-xl leading-relaxed tracking-wide outline-none select-none focus:border-amber-400/70 sm:p-8 sm:text-2xl"
+        className="relative max-h-[11.5rem] overflow-hidden rounded-2xl border border-zinc-800 bg-[#323437] p-6 font-mono text-xl leading-[2.4rem] tracking-wide outline-none select-none focus:border-[#e2b714]/60 sm:p-8 sm:text-2xl sm:leading-[2.7rem]"
       >
         {!focused && !finished && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-zinc-950/75 backdrop-blur-[2px]">
-            <span className="rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 font-sans text-sm font-medium text-zinc-200">
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#323437]/85">
+            <span className="rounded-lg border border-zinc-700 bg-[#2c2e31] px-4 py-2 font-sans text-sm font-medium text-[#d1d0c5]">
               Click here to focus and continue typing
             </span>
           </div>
         )}
 
-        <div className="flex flex-wrap gap-x-3 gap-y-2">
+        <div ref={wordsWrapperRef} className="relative flex flex-wrap gap-x-3 gap-y-1">
+          {/* Smooth gliding caret */}
+          {!finished && (
+            <span
+              ref={caretElRef}
+              aria-hidden="true"
+              style={{
+                transform: "translate3d(0px, 4px, 0)",
+                height: "28px",
+              }}
+              className={`pointer-events-none absolute top-0 left-0 w-[2.5px] rounded-full bg-[#e2b714] transition-transform duration-75 ease-out will-change-transform ${
+                !started ? "animate-pulse" : ""
+              }`}
+            />
+          )}
+
           {words.map((word, wIdx) => {
-            const typed = replay.typedWords[wIdx] ?? "";
-            const isCurrent = wIdx === replay.currentWordIndex && !finished;
-            const isPast = wIdx < replay.currentWordIndex;
-            const hasWordError = isPast && typed !== word;
-            const extraChars = typed.length > word.length ? typed.slice(word.length) : "";
-
+            const isCurrent = wIdx === currentWordIndex && !finished;
             return (
-              <span
-                key={`${wIdx}-${word}`}
-                ref={isCurrent ? activeWordRef : undefined}
-                className={`inline-flex ${
-                  hasWordError ? "underline decoration-red-500/70 decoration-2 underline-offset-4" : ""
-                }`}
-              >
-                {word.split("").map((char, cIdx) => {
-                  const typedChar = typed[cIdx];
-                  const isCaretHere = isCurrent && cIdx === typed.length;
-
-                  let colorClass = "text-zinc-500";
-                  if (typedChar !== undefined) {
-                    colorClass =
-                      typedChar === char
-                        ? "text-zinc-100"
-                        : "text-red-400";
-                  }
-
-                  return (
-                    <span
-                      key={cIdx}
-                      className={`relative ${colorClass} ${
-                        isCaretHere
-                          ? "before:absolute before:-left-[1px] before:top-1 before:bottom-1 before:w-[2px] before:animate-pulse before:bg-amber-400"
-                          : ""
-                      }`}
-                    >
-                      {char}
-                    </span>
-                  );
-                })}
-
-                {extraChars.split("").map((extra, eIdx) => (
-                  <span key={`extra-${eIdx}`} className="text-red-500/80">
-                    {extra}
-                  </span>
-                ))}
-
-                {isCurrent && typed.length >= word.length && (
-                  <span className="relative w-0 before:absolute before:left-0 before:top-1 before:bottom-1 before:w-[2px] before:animate-pulse before:bg-amber-400" />
-                )}
-              </span>
+              <WordItem
+                key={wIdx}
+                word={word}
+                typed={typedWords[wIdx] ?? ""}
+                isCurrent={isCurrent}
+                isPast={wIdx < currentWordIndex}
+                activeRef={isCurrent ? activeWordRef : undefined}
+                caretTargetRef={isCurrent ? caretTargetRef : undefined}
+              />
             );
           })}
         </div>
       </div>
 
-      <p className="text-center text-xs text-zinc-500">
-        {!started
-          ? "Start typing to begin. Paste is disabled."
-          : finished
-            ? "Test complete!"
-            : "Keep typing — press Space to advance to the next word."}
+      {showKeyboard && <VisualKeyboard ref={keyboardRef} />}
+
+      <p className="text-center text-xs text-[#646669]">
+        {tabArmed && allowRestart ? (
+          <span className="text-[#e2b714]">Press Enter to restart</span>
+        ) : !started ? (
+          "Start typing to begin · Ctrl+Backspace clears word · Paste is disabled"
+        ) : finished ? (
+          "Test complete!"
+        ) : allowRestart ? (
+          "Ctrl+Backspace to clear word · Tab + Enter to restart"
+        ) : (
+          "Ctrl+Backspace to clear word · Space for next word"
+        )}
       </p>
     </div>
   );

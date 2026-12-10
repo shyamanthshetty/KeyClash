@@ -88,6 +88,27 @@ describe("score", () => {
     expect(result.rawWpm).toBeGreaterThanOrEqual(result.wpm);
   });
 
+  it("handles CtrlBackspace by clearing the current word", () => {
+    const words = ["the", "cat"];
+    const keystrokes: KeystrokeEvent[] = [
+      { k: "w", t: 0 },
+      { k: "r", t: 100 },
+      { k: "o", t: 200 },
+      { k: "CtrlBackspace", t: 350 },
+      { k: "t", t: 500 },
+      { k: "h", t: 620 },
+      { k: "e", t: 740 },
+      { k: " ", t: 880 },
+      { k: "c", t: 1020 },
+      { k: "a", t: 1140 },
+      { k: "t", t: 1260 },
+    ];
+
+    const result = score(words, keystrokes, { mode: "words", amount: 2 });
+    expect(result.correctChars).toBe(7);
+    expect(result.flagged).toBe(false);
+  });
+
   it("flags inhuman WPM (> 220)", () => {
     const words = generateWords("fast-seed", 25);
     // 15ms per keystroke with jitter => ~800 WPM
