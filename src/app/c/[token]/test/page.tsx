@@ -19,16 +19,16 @@ async function InviteeTestContent({ params, searchParams }: InviteeTestPageProps
 
   if (!attemptId || !uuidRegex.test(attemptId)) {
     return (
-      <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8 text-center">
-        <h1 className="text-xl font-bold text-white">Missing Attempt</h1>
-        <p className="mt-2 text-sm text-zinc-400">
-          Start an attempt from the challenge landing page first.
+      <div className="w-full max-w-lg rounded border border-[#2E302C] bg-[#1E201D] p-8 text-center">
+        <h1 className="font-display text-2xl text-[#F2F1ED]">MISSING ATTEMPT</h1>
+        <p className="mt-2 text-sm text-[#91918E]">
+          Start an attempt from the challenge briefing page first.
         </p>
         <Link
           href={`/c/${token}`}
-          className="mt-5 inline-block rounded-lg bg-amber-400 px-5 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300"
+          className="mt-5 inline-block rounded bg-[#FF5500] px-5 py-2 font-mono text-xs font-bold tracking-[0.1em] text-[#191A18] uppercase hover:bg-[#ff6a1f]"
         >
-          Back to Challenge
+          BACK TO CHALLENGE
         </Link>
       </div>
     );
@@ -55,33 +55,36 @@ async function InviteeTestContent({ params, searchParams }: InviteeTestPageProps
 
   if (!row || row.attemptStatus !== "started") {
     return (
-      <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8 text-center">
-        <h1 className="text-xl font-bold text-white">Attempt Unavailable</h1>
-        <p className="mt-2 text-sm text-zinc-400">
+      <div className="w-full max-w-lg rounded border border-[#2E302C] bg-[#1E201D] p-8 text-center">
+        <h1 className="font-display text-2xl text-[#F2F1ED]">ATTEMPT UNAVAILABLE</h1>
+        <p className="mt-2 text-sm text-[#91918E]">
           This attempt is invalid or has already been completed.
         </p>
         <Link
           href={`/c/${token}`}
-          className="mt-5 inline-block rounded-lg bg-amber-400 px-5 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300"
+          className="mt-5 inline-block rounded bg-[#FF5500] px-5 py-2 font-mono text-xs font-bold tracking-[0.1em] text-[#191A18] uppercase hover:bg-[#ff6a1f]"
         >
-          Back to Challenge
+          BACK TO CHALLENGE
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex w-full max-w-[1200px] flex-col gap-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2E302C] pb-4">
         <div>
-          <div className="text-xs uppercase tracking-wider text-zinc-400">
-            {row.displayName} · Attempt {row.attemptsUsed} of {row.maxAttempts}
+          <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase tabular-nums">
+            {row.displayName} · ATTEMPT {String(row.attemptsUsed).padStart(2, "0")} /{" "}
+            {String(row.maxAttempts).padStart(2, "0")}
           </div>
-          <h1 className="text-xl font-bold text-white">{row.title}</h1>
+          <h1 className="mt-1 font-display text-2xl tracking-wide text-[#F2F1ED]">
+            {row.title}
+          </h1>
         </div>
 
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-1.5 font-mono text-xs text-zinc-300">
-          {row.mode === "time" ? `${row.amount}s time` : `${row.amount} words`}
+        <div className="rounded border border-[#2E302C] bg-[#222420] px-3.5 py-1.5 font-mono text-xs font-semibold text-[#F2F1ED] uppercase tabular-nums">
+          {row.mode === "time" ? `${row.amount}S TIME` : `${row.amount} WORDS`}
         </div>
       </header>
 
@@ -101,8 +104,14 @@ export default function InviteeTestPage({
   searchParams,
 }: InviteeTestPageProps) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center bg-zinc-950 px-6 py-10 text-zinc-100 sm:px-12">
-      <Suspense fallback={<div className="text-sm text-zinc-400">Loading test...</div>}>
+    <div className="flex flex-1 flex-col items-center justify-center bg-[#191A18] px-6 py-10 text-[#F2F1ED]">
+      <Suspense
+        fallback={
+          <div className="font-mono text-xs text-[#91918E] uppercase">
+            LOADING RUN...
+          </div>
+        }
+      >
         <InviteeTestContent params={params} searchParams={searchParams} />
       </Suspense>
     </div>

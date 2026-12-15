@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
 
 interface InviteeLandingClientProps {
   token: string;
@@ -60,20 +60,20 @@ export function InviteeLandingClient({
   return (
     <form onSubmit={handleStart} className="flex flex-col gap-5">
       {blockedReason && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div className="rounded border border-[#FF5500]/40 bg-[#FF5500]/10 px-4 py-3 font-mono text-xs text-[#FF5500]">
           {blockedReason}
         </div>
       )}
 
       {error && (
-        <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <div className="rounded border border-[#FF3B30]/50 bg-[#FF3B30]/10 px-4 py-3 font-mono text-xs text-[#FF3B30]">
           {error}
         </div>
       )}
 
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-zinc-200">
-          Display Name {nameLocked ? "(Locked)" : "(Confirm before starting)"}
+      <label className="flex flex-col gap-1.5">
+        <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+          DISPLAY HANDLE {nameLocked ? "· LOCKED" : "· CONFIRM BEFORE START"}
         </span>
         <input
           type="text"
@@ -83,39 +83,46 @@ export function InviteeLandingClient({
           disabled={nameLocked || !canStart}
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-zinc-100 outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded border border-[#2E302C] bg-[#191A18] px-3.5 py-2.5 font-mono text-sm text-[#F2F1ED] outline-none transition-colors duration-80 focus:border-[#FF5500] disabled:cursor-not-allowed disabled:opacity-60"
         />
         {!nameLocked && canStart && (
-          <span className="text-xs text-zinc-500">
-            Your display name will lock once you start your first attempt.
+          <span className="text-xs text-[#91918E]">
+            Handle locks permanently once your first attempt begins.
           </span>
         )}
       </label>
 
-      <div className="flex flex-wrap items-center gap-3 pt-2">
+      <div className="flex flex-wrap items-center gap-3 pt-1">
         {canStart ? (
           <button
             type="submit"
             disabled={starting}
-            className="rounded-lg bg-amber-400 px-6 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-amber-300 disabled:opacity-60"
+            className="rounded bg-[#FF5500] px-6 py-2.5 font-mono text-xs font-bold tracking-[0.1em] text-[#191A18] uppercase transition-colors duration-80 hover:bg-[#ff6a1f] disabled:opacity-60"
           >
             {starting
-              ? "Starting..."
-              : `Start Attempt (${attemptsRemaining} left)`}
+              ? "ALLOCATING RUN..."
+              : `START RUN (${attemptsRemaining} LEFT)`}
           </button>
         ) : (
           <Link
             href={`/c/${token}/results`}
-            className="rounded-lg bg-zinc-800 px-5 py-2.5 text-sm font-medium text-zinc-100 transition-colors hover:bg-zinc-700"
+            className="rounded border border-[#464744] bg-[#222420] px-5 py-2.5 font-mono text-xs font-semibold tracking-[0.08em] text-[#F2F1ED] uppercase transition-colors duration-80 hover:border-[#FF5500]"
           >
-            View Your Results
+            VIEW YOUR RESULTS
           </Link>
         )}
+
+        <Link
+          href={`/c/${token}/leaderboard`}
+          className="rounded border border-[#2E302C] bg-[#222420] px-4 py-2.5 font-mono text-xs font-semibold tracking-[0.08em] text-[#91918E] uppercase transition-colors duration-80 hover:text-[#F2F1ED]"
+        >
+          VIEW LEADERBOARD
+        </Link>
       </div>
 
-      <p className="text-xs text-zinc-500">
-        Note: Starting an attempt immediately counts toward your limit. Refreshing or
-        leaving mid-test will consume the attempt.
+      <p className="border-t border-[#2E302C] pt-4 font-mono text-[11px] text-[#91918E]">
+        Starting an attempt immediately consumes 1 run. Refreshing or leaving mid-test
+        burns the attempt.
       </p>
     </form>
   );

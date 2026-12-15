@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { ContestantHeader } from "@/components/challenge/ContestantHeader";
 import { InviteeLandingClient } from "@/components/challenge/InviteeLandingClient";
 import { getInviteeByToken } from "@/lib/db/queries/invitee";
 
@@ -11,9 +13,9 @@ function getBlockedReason(
   deadline: Date,
   attemptsRemaining: number
 ): string | null {
-  if (status === "closed") return "This challenge has been closed by the organizer.";
-  if (deadline.getTime() <= Date.now()) return "The deadline for this challenge has passed.";
-  if (attemptsRemaining <= 0) return "You have used all available attempts for this challenge.";
+  if (status === "closed") return "THIS CHALLENGE HAS BEEN CLOSED BY THE ORGANIZER.";
+  if (deadline.getTime() <= Date.now()) return "THE DEADLINE FOR THIS CHALLENGE HAS PASSED.";
+  if (attemptsRemaining <= 0) return "YOU HAVE USED ALL AVAILABLE ATTEMPTS.";
   return null;
 }
 
@@ -23,12 +25,24 @@ async function ChallengeLandingContent({ params }: ChallengeLandingProps) {
 
   if (!invitee) {
     return (
-      <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8 text-center">
-        <h1 className="text-xl font-bold text-white">Invalid Invite Link</h1>
-        <p className="mt-2 text-sm text-zinc-400">
-          This challenge link is invalid or has been removed. Please check with the
-          organizer for a valid link.
-        </p>
+      <div className="flex flex-1 items-center justify-center px-6 py-12">
+        <div className="w-full max-w-lg rounded border border-[#2E302C] bg-[#1E201D] p-8 text-center">
+          <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#FF3B30] uppercase">
+            ERR 404 · INVALID TOKEN
+          </div>
+          <h1 className="mt-2 font-display text-2xl tracking-wide text-[#F2F1ED]">
+            INVALID INVITE LINK
+          </h1>
+          <p className="mt-2 text-sm text-[#91918E]">
+            This challenge link is invalid or has been removed.
+          </p>
+          <Link
+            href="/"
+            className="mt-6 inline-block rounded border border-[#2E302C] bg-[#222420] px-4 py-2 font-mono text-xs font-semibold tracking-[0.08em] text-[#F2F1ED] uppercase hover:border-[#FF5500]"
+          >
+            RETURN HOME
+          </Link>
+        </div>
       </div>
     );
   }
@@ -40,65 +54,86 @@ async function ChallengeLandingContent({ params }: ChallengeLandingProps) {
     attemptsRemaining
   );
   const canStart = blockedReason === null;
+  const formatLabel =
+    invitee.mode === "time" ? `${invitee.amount}S` : `${invitee.amount} WORDS`;
 
   return (
-    <div className="w-full max-w-xl rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8">
-      <div className="flex items-center gap-3 border-b border-zinc-800 pb-5">
-        <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-amber-400 font-mono text-lg font-bold text-zinc-950">
-          K
-        </span>
-        <div>
-          <div className="text-xs uppercase tracking-wider text-zinc-400">
-            KeyClash Challenge
-          </div>
-          <h1 className="text-xl font-bold text-white">{invitee.title}</h1>
-        </div>
-      </div>
-
-      <div className="my-6 grid grid-cols-3 gap-3">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5">
-          <div className="text-xs text-zinc-400">Format</div>
-          <div className="mt-1 font-mono text-sm font-semibold text-zinc-100">
-            {invitee.mode === "time"
-              ? `${invitee.amount}s`
-              : `${invitee.amount} words`}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5">
-          <div className="text-xs text-zinc-400">Attempts Left</div>
-          <div className="mt-1 font-mono text-sm font-semibold text-amber-400">
-            {attemptsRemaining} / {invitee.maxAttempts}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5">
-          <div className="text-xs text-zinc-400">Deadline</div>
-          <div className="mt-1 text-xs font-medium text-zinc-200">
-            {invitee.deadline.toLocaleString("en-US", {
-              dateStyle: "short",
-              timeStyle: "short",
-            })}
-          </div>
-        </div>
-      </div>
-
-      <InviteeLandingClient
+    <>
+      <ContestantHeader
         token={token}
-        initialDisplayName={invitee.displayName}
-        nameLocked={invitee.nameLocked}
-        attemptsRemaining={attemptsRemaining}
-        canStart={canStart}
-        blockedReason={blockedReason}
+        title={invitee.title}
+        displayName={invitee.displayName}
+        format={formatLabel}
+        activeTab="overview"
       />
-    </div>
+
+      <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center px-6 py-10">
+        <div className="w-full max-w-2xl rounded border border-[#2E302C] bg-[#1E201D] p-6 sm:p-8">
+          <div className="border-b border-[#2E302C] pb-5">
+            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+              CHALLENGE BRIEFING
+            </div>
+            <h1 className="mt-1 font-display text-3xl tracking-wide text-[#F2F1ED]">
+              {invitee.title}
+            </h1>
+          </div>
+
+          <div className="my-6 grid grid-cols-3 border border-[#2E302C] bg-[#222420]">
+            <div className="border-r border-[#2E302C] p-4">
+              <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+                FORMAT
+              </div>
+              <div className="mt-1 font-mono text-lg font-bold text-[#F2F1ED] tabular-nums">
+                {formatLabel}
+              </div>
+            </div>
+
+            <div className="border-r border-[#2E302C] p-4">
+              <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+                ATTEMPTS LEFT
+              </div>
+              <div className="mt-1 font-mono text-lg font-bold text-[#FF5500] tabular-nums">
+                {attemptsRemaining} / {invitee.maxAttempts}
+              </div>
+            </div>
+
+            <div className="p-4">
+              <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+                DEADLINE
+              </div>
+              <div className="mt-1 font-mono text-xs font-medium text-[#F2F1ED] tabular-nums">
+                {invitee.deadline.toLocaleString("en-US", {
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })}
+              </div>
+            </div>
+          </div>
+
+          <InviteeLandingClient
+            token={token}
+            initialDisplayName={invitee.displayName}
+            nameLocked={invitee.nameLocked}
+            attemptsRemaining={attemptsRemaining}
+            canStart={canStart}
+            blockedReason={blockedReason}
+          />
+        </div>
+      </main>
+    </>
   );
 }
 
 export default function ChallengeLandingPage({ params }: ChallengeLandingProps) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center bg-zinc-950 px-6 py-12 text-zinc-100">
-      <Suspense fallback={<div className="text-sm text-zinc-400">Loading challenge...</div>}>
+    <div className="flex flex-1 flex-col bg-[#191A18] text-[#F2F1ED]">
+      <Suspense
+        fallback={
+          <div className="p-10 font-mono text-xs text-[#91918E] uppercase">
+            LOADING CHALLENGE...
+          </div>
+        }
+      >
         <ChallengeLandingContent params={params} />
       </Suspense>
     </div>

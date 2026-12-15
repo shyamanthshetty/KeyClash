@@ -58,7 +58,7 @@ const WordItem = memo(function WordItem({
       ref={activeRef}
       className={`inline-flex ${
         hasWordError
-          ? "underline decoration-[#ca4754]/80 decoration-2 underline-offset-4"
+          ? "underline decoration-[#FF3B30]/80 decoration-2 underline-offset-4"
           : ""
       }`}
     >
@@ -66,9 +66,9 @@ const WordItem = memo(function WordItem({
         const typedChar = typed[cIdx];
         const isCaretHere = isCurrent && cIdx === typed.length;
 
-        let colorClass = "text-[#646669]";
+        let colorClass = "text-[#91918E]";
         if (typedChar !== undefined) {
-          colorClass = typedChar === char ? "text-[#d1d0c5]" : "text-[#ca4754]";
+          colorClass = typedChar === char ? "text-[#F2F1ED]" : "text-[#FF3B30]";
         }
 
         return (
@@ -89,7 +89,7 @@ const WordItem = memo(function WordItem({
           <span
             key={`extra-${eIdx}`}
             ref={isCaretHere ? caretTargetRef : undefined}
-            className="text-[#7e2a33]"
+            className="text-[#FF3B30]/75"
           >
             {extra}
           </span>
@@ -431,14 +431,14 @@ export function TypingTest({
 
   if (finished && finalResult) {
     return (
-      <div className="flex flex-col justify-between gap-6 rounded-2xl border border-zinc-800 bg-[#323437] p-7 sm:p-9">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-700/60 pb-5">
+      <div className="flex flex-col justify-between gap-6 rounded border border-[#2E302C] bg-[#1E201D] p-7 sm:p-9">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2E302C] pb-5">
           <div>
-            <div className="text-xs font-medium uppercase tracking-wider text-[#646669]">
-              {mode === "time" ? `${amount}s time` : `${amount} words`}
+            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+              {mode === "time" ? `${amount}S TIME` : `${amount} WORDS`}
             </div>
-            <h2 className="mt-1 text-2xl font-semibold text-[#d1d0c5]">
-              Run Complete
+            <h2 className="mt-1 font-display text-2xl tracking-wide text-[#F2F1ED]">
+              RUN COMPLETE
             </h2>
           </div>
 
@@ -446,49 +446,57 @@ export function TypingTest({
             <button
               type="button"
               onClick={resetTest}
-              className="rounded-lg bg-[#e2b714] px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-[#f0c72f]"
+              className="rounded bg-[#FF5500] px-5 py-2.5 font-mono text-xs font-bold tracking-[0.1em] text-[#191A18] uppercase transition-colors duration-80 hover:bg-[#ff6a1f]"
             >
-              Try Again
+              TRY AGAIN
             </button>
           )}
         </div>
 
         <div className="grid gap-8 sm:grid-cols-4">
           <div>
-            <div className="text-sm uppercase tracking-wider text-[#646669]">wpm</div>
-            <div className="mt-2 font-mono text-6xl font-bold text-[#e2b714]">
+            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+              WPM
+            </div>
+            <div className="mt-2 font-mono text-5xl font-bold text-[#FF5500] tabular-nums sm:text-6xl">
               {finalResult.wpm}
             </div>
           </div>
 
           <div>
-            <div className="text-sm uppercase tracking-wider text-[#646669]">accuracy</div>
-            <div className="mt-2 font-mono text-6xl font-bold text-[#d1d0c5]">
+            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+              ACCURACY
+            </div>
+            <div className="mt-2 font-mono text-5xl font-bold text-[#2EE59D] tabular-nums sm:text-6xl">
               {finalResult.accuracy}%
             </div>
           </div>
 
           <div>
-            <div className="text-sm uppercase tracking-wider text-[#646669]">raw wpm</div>
-            <div className="mt-2 font-mono text-4xl font-semibold text-[#d1d0c5]">
+            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+              RAW WPM
+            </div>
+            <div className="mt-2 font-mono text-4xl font-semibold text-[#F2F1ED] tabular-nums">
               {finalResult.rawWpm}
             </div>
           </div>
 
           <div>
-            <div className="text-sm uppercase tracking-wider text-[#646669]">status</div>
-            <div className="mt-3 font-mono text-sm">
+            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+              STATUS
+            </div>
+            <div className="mt-3 font-mono text-xs uppercase">
               {finalResult.flagged ? (
-                <span className="rounded-md bg-[#ca4754]/20 px-3 py-1.5 text-[#ca4754]">
-                  Flagged ({finalResult.flagReasons.join(", ")})
+                <span className="rounded border border-[#FF3B30]/40 bg-[#FF3B30]/15 px-3 py-1.5 text-[#FF3B30]">
+                  FLAGGED ({finalResult.flagReasons.join(", ")})
                 </span>
               ) : (
-                <span className="rounded-md bg-emerald-500/15 px-3 py-1.5 text-emerald-400">
-                  Clean
+                <span className="rounded border border-[#2EE59D]/40 bg-[#2EE59D]/10 px-3 py-1.5 text-[#2EE59D]">
+                  VERIFIED
                 </span>
               )}
             </div>
-            <div className="mt-3 font-mono text-xs text-[#646669]">
+            <div className="mt-3 font-mono text-xs text-[#91918E] tabular-nums">
               {finalResult.correctChars} correct chars ·{" "}
               {(finalResult.elapsedMs / 1000).toFixed(1)}s
             </div>
@@ -500,22 +508,22 @@ export function TypingTest({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Top HUD */}
+      {/* Top Telemetry HUD */}
       <div className="flex items-center justify-between px-1 font-mono text-sm">
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-6 tabular-nums">
           {mode === "time" ? (
-            <span className="text-2xl font-bold text-[#e2b714]">
+            <span className="text-2xl font-bold text-[#FF5500]">
               {timeSecondsDisplay}
             </span>
           ) : (
-            <span className="text-2xl font-bold text-[#e2b714]">
+            <span className="text-2xl font-bold text-[#FF5500]">
               {Math.min(currentWordIndex + (finished ? 1 : 0), words.length)}
-              <span className="text-[#646669]">/{words.length}</span>
+              <span className="text-[#91918E]">/{words.length}</span>
             </span>
           )}
 
-          <span className="text-[#646669]">
-            <span className="font-semibold text-[#d1d0c5]">{liveWpm}</span> wpm
+          <span className="text-[#91918E]">
+            <span className="font-semibold text-[#F2F1ED]">{liveWpm}</span> WPM
           </span>
         </div>
 
@@ -526,24 +534,24 @@ export function TypingTest({
               setShowKeyboard((v) => !v);
               containerRef.current?.focus();
             }}
-            className="hidden rounded-lg border border-zinc-700/80 bg-[#2c2e31] px-3 py-1.5 text-xs font-medium text-[#d1d0c5] transition-colors hover:bg-zinc-700 md:inline-flex"
+            className="hidden rounded border border-[#2E302C] bg-[#222420] px-3 py-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-[#F2F1ED] uppercase transition-colors duration-80 hover:border-[#464744] md:inline-flex"
           >
-            {showKeyboard ? "Hide Keyboard" : "Show Keyboard"}
+            {showKeyboard ? "HIDE KEYBOARD" : "SHOW KEYBOARD"}
           </button>
 
           {allowRestart && (
             <button
               type="button"
               onClick={resetTest}
-              className="rounded-lg border border-zinc-700/80 bg-[#2c2e31] px-3 py-1.5 text-xs font-medium text-[#d1d0c5] transition-colors hover:bg-zinc-700"
+              className="rounded border border-[#2E302C] bg-[#222420] px-3 py-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-[#F2F1ED] uppercase transition-colors duration-80 hover:border-[#FF5500]"
             >
-              Restart
+              RESTART
             </button>
           )}
         </div>
       </div>
 
-      {/* Typing Canvas (Monkeytype Serika Dark palette) */}
+      {/* Typing Canvas */}
       <div
         ref={containerRef}
         tabIndex={0}
@@ -558,12 +566,12 @@ export function TypingTest({
         onDrop={preventClipboardOrDrop}
         onContextMenu={preventClipboardOrDrop}
         onClick={() => containerRef.current?.focus()}
-        className="relative max-h-[11.5rem] overflow-hidden rounded-2xl border border-zinc-800 bg-[#323437] p-6 font-mono text-xl leading-[2.4rem] tracking-wide outline-none select-none focus:border-[#e2b714]/60 sm:p-8 sm:text-2xl sm:leading-[2.7rem]"
+        className="relative max-h-[11.5rem] overflow-hidden rounded border border-[#2E302C] bg-[#1E201D] p-6 font-mono text-xl leading-[2.4rem] tracking-wide outline-none select-none focus:border-[#FF5500] sm:p-8 sm:text-[22px] sm:leading-[38px]"
       >
         {!focused && !finished && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#323437]/85">
-            <span className="rounded-lg border border-zinc-700 bg-[#2c2e31] px-4 py-2 font-sans text-sm font-medium text-[#d1d0c5]">
-              Click here to focus and continue typing
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#191A18]/90">
+            <span className="rounded border border-[#464744] bg-[#222420] px-4 py-2 font-mono text-xs font-semibold tracking-[0.08em] text-[#F2F1ED] uppercase">
+              CLICK TO FOCUS AND CONTINUE TYPING
             </span>
           </div>
         )}
@@ -578,7 +586,7 @@ export function TypingTest({
                 transform: "translate3d(0px, 4px, 0)",
                 height: "28px",
               }}
-              className={`pointer-events-none absolute top-0 left-0 w-[2.5px] rounded-full bg-[#e2b714] transition-transform duration-75 ease-out will-change-transform ${
+              className={`pointer-events-none absolute top-0 left-0 w-[2.5px] rounded-xs bg-[#FF5500] transition-transform duration-80 ease-out will-change-transform ${
                 !started ? "animate-pulse" : ""
               }`}
             />
@@ -603,17 +611,17 @@ export function TypingTest({
 
       {showKeyboard && <VisualKeyboard ref={keyboardRef} />}
 
-      <p className="text-center text-xs text-[#646669]">
+      <p className="text-center font-mono text-[11px] tracking-[0.08em] text-[#91918E] uppercase">
         {tabArmed && allowRestart ? (
-          <span className="text-[#e2b714]">Press Enter to restart</span>
+          <span className="text-[#FF5500]">PRESS ENTER TO RESTART</span>
         ) : !started ? (
-          "Start typing to begin · Ctrl+Backspace clears word · Paste is disabled"
+          "START TYPING TO BEGIN · CTRL+BACKSPACE CLEARS WORD · PASTE DISABLED"
         ) : finished ? (
-          "Test complete!"
+          "TEST COMPLETE"
         ) : allowRestart ? (
-          "Ctrl+Backspace to clear word · Tab + Enter to restart"
+          "CTRL+BACKSPACE TO CLEAR WORD · TAB + ENTER TO RESTART"
         ) : (
-          "Ctrl+Backspace to clear word · Space for next word"
+          "CTRL+BACKSPACE TO CLEAR WORD · SPACE FOR NEXT WORD"
         )}
       </p>
     </div>

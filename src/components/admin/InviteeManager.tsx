@@ -55,23 +55,25 @@ export function InviteeManager({
           await formAction(formData);
           setNamesInput("");
         }}
-        className="flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6"
+        className="flex flex-col gap-3 rounded border border-[#2E302C] bg-[#1E201D] p-6"
       >
         <div>
-          <h2 className="text-base font-semibold text-white">Add Invitees</h2>
-          <p className="text-xs text-zinc-400">
+          <h2 className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+            ADD INVITEES
+          </h2>
+          <p className="mt-1 text-xs text-[#91918E]">
             Enter one name per line (or comma-separated) to generate shareable links.
           </p>
         </div>
 
         {state.error && (
-          <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2 text-xs text-red-300">
+          <div className="rounded border border-[#FF3B30]/50 bg-[#FF3B30]/10 px-3.5 py-2 font-mono text-xs text-[#FF3B30]">
             {state.error}
           </div>
         )}
         {state.addedCount && !state.error && (
-          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-300">
-            Added {state.addedCount} invitee{state.addedCount > 1 ? "s" : ""}.
+          <div className="rounded border border-[#2EE59D]/40 bg-[#2EE59D]/10 px-3.5 py-2 font-mono text-xs text-[#2EE59D]">
+            ADDED {state.addedCount} INVITEE{state.addedCount > 1 ? "S" : ""}.
           </div>
         )}
 
@@ -82,61 +84,61 @@ export function InviteeManager({
           value={namesInput}
           onChange={(e) => setNamesInput(e.target.value)}
           placeholder={"Alice Johnson\nBob Smith"}
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-400"
+          className="rounded border border-[#2E302C] bg-[#191A18] px-3.5 py-2.5 font-mono text-sm text-[#F2F1ED] placeholder-[#91918E]/50 outline-none focus:border-[#FF5500]"
         />
 
         <div className="flex justify-end">
           <button
             type="submit"
             disabled={pending}
-            className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition-colors hover:bg-amber-300 disabled:opacity-60"
+            className="rounded bg-[#FF5500] px-4 py-2 font-mono text-xs font-bold tracking-[0.1em] text-[#191A18] uppercase transition-colors duration-80 hover:bg-[#ff6a1f] disabled:opacity-60"
           >
-            {pending ? "Generating links..." : "Add Invitees"}
+            {pending ? "GENERATING..." : "GENERATE LINKS"}
           </button>
         </div>
       </form>
 
-      <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/50">
-        <div className="border-b border-zinc-800 px-6 py-4">
-          <h2 className="text-base font-semibold text-white">
-            Invitees ({invitees.length})
+      <section className="overflow-hidden border border-[#2E302C] bg-[#1E201D]">
+        <div className="border-b border-[#2E302C] px-6 py-4">
+          <h2 className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase tabular-nums">
+            INVITEES ({invitees.length})
           </h2>
         </div>
 
         {invitees.length === 0 ? (
-          <p className="px-6 py-8 text-center text-sm text-zinc-400">
+          <p className="px-6 py-8 text-center text-sm text-[#91918E]">
             No invitees yet. Add participants above to generate their unique links.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-zinc-800 bg-zinc-900 text-xs uppercase tracking-wider text-zinc-400">
+              <thead className="border-b border-[#2E302C] bg-[#222420] font-mono text-[11px] tracking-[0.1em] text-[#91918E] uppercase">
                 <tr>
-                  <th className="px-6 py-3 font-medium">Display Name</th>
-                  <th className="px-6 py-3 font-medium">Attempts</th>
-                  <th className="px-6 py-3 font-medium">Best WPM</th>
-                  <th className="px-6 py-3 font-medium">Shareable Link</th>
-                  <th className="px-6 py-3 text-right font-medium">Actions</th>
+                  <th className="px-6 py-3 font-semibold">Display Name</th>
+                  <th className="px-6 py-3 font-semibold">Attempts</th>
+                  <th className="px-6 py-3 font-semibold">Best WPM</th>
+                  <th className="px-6 py-3 font-semibold">Shareable Link</th>
+                  <th className="px-6 py-3 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800/80">
+              <tbody className="divide-y divide-[#2E302C]">
                 {invitees.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-zinc-800/30">
-                    <td className="px-6 py-3.5 font-medium text-white">
+                  <tr key={inv.id} className="hover:bg-[#222420]">
+                    <td className="px-6 py-3.5 font-medium text-[#F2F1ED]">
                       {inv.displayName}
                       {inv.nameLocked && (
-                        <span className="ml-2 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400">
-                          locked
+                        <span className="ml-2 rounded border border-[#2E302C] bg-[#222420] px-1.5 py-0.5 font-mono text-[10px] text-[#91918E] uppercase">
+                          LOCKED
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-3.5 font-mono text-zinc-300">
+                    <td className="px-6 py-3.5 font-mono text-[#F2F1ED] tabular-nums">
                       {inv.attemptsUsed} / {maxAttempts}
                     </td>
-                    <td className="px-6 py-3.5 font-mono text-amber-400">
+                    <td className="px-6 py-3.5 font-mono font-bold text-[#FF5500] tabular-nums">
                       {inv.bestWpm !== null ? inv.bestWpm : "—"}
                     </td>
-                    <td className="px-6 py-3.5 font-mono text-xs text-zinc-400">
+                    <td className="px-6 py-3.5 font-mono text-xs text-[#91918E]">
                       /c/{inv.token}
                     </td>
                     <td className="px-6 py-3.5 text-right">
@@ -144,9 +146,9 @@ export function InviteeManager({
                         <button
                           type="button"
                           onClick={() => void handleCopyLink(inv)}
-                          className="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-700"
+                          className="rounded border border-[#2E302C] bg-[#222420] px-3 py-1.5 font-mono text-[11px] font-semibold text-[#F2F1ED] uppercase transition-colors duration-80 hover:border-[#FF5500]"
                         >
-                          {copiedId === inv.id ? "Copied!" : "Copy Link"}
+                          {copiedId === inv.id ? "COPIED" : "COPY LINK"}
                         </button>
                         {inv.attemptsUsed > 0 && (
                           <button
@@ -157,9 +159,9 @@ export function InviteeManager({
                                 await resetInviteeAttemptsAction(challengeId, inv.id);
                               })
                             }
-                            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-800 disabled:opacity-60"
+                            className="rounded border border-[#2E302C] bg-[#191A18] px-3 py-1.5 font-mono text-[11px] font-semibold text-[#91918E] uppercase transition-colors duration-80 hover:border-[#FF5500] hover:text-[#F2F1ED] disabled:opacity-60"
                           >
-                            Reset
+                            RESET
                           </button>
                         )}
                       </div>

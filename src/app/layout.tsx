@@ -1,29 +1,38 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Commissioner, Spline_Sans_Mono, Voltaire } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const commissioner = Commissioner({
+  variable: "--font-commissioner",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const splineSansMono = Spline_Sans_Mono({
+  variable: "--font-spline-mono",
+  subsets: ["latin"],
+});
+
+const voltaire = Voltaire({
+  variable: "--font-voltaire",
+  weight: "400",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "KeyClash — Invite-Only Typing Challenges",
-  description: "Competitive, deterministic typing challenges with live leaderboards.",
+  title: "KeyClash — Competitive Typing Arena",
+  description:
+    "Invite-only, deterministic typing challenges with attempt limits and live leaderboards.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${commissioner.variable} ${splineSansMono.variable} ${voltaire.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#191A18] font-sans text-[#F2F1ED] selection:bg-[#FF5500]/30 selection:text-[#F2F1ED]">
+        {children}
+      </body>
     </html>
   );
 }

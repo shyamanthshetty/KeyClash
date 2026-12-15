@@ -35,71 +35,72 @@ export function AttemptReviewTable({
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/50">
-      <div className="border-b border-zinc-800 px-6 py-4">
-        <h2 className="text-base font-semibold text-white">
-          Attempt Drill-Down ({attempts.length})
+    <section className="overflow-hidden border border-[#2E302C] bg-[#1E201D]">
+      <div className="border-b border-[#2E302C] px-6 py-4">
+        <h2 className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase tabular-nums">
+          ATTEMPT DRILL-DOWN ({attempts.length})
         </h2>
-        <p className="text-xs text-zinc-400">
+        <p className="mt-1 text-xs text-[#91918E]">
           Flagged runs are excluded from the leaderboard until approved by an admin.
         </p>
       </div>
 
       {attempts.length === 0 ? (
-        <p className="px-6 py-8 text-center text-sm text-zinc-400">
+        <p className="px-6 py-8 text-center text-sm text-[#91918E]">
           No attempts recorded yet.
         </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-zinc-800 bg-zinc-900 text-xs uppercase tracking-wider text-zinc-400">
+            <thead className="border-b border-[#2E302C] bg-[#222420] font-mono text-[11px] tracking-[0.1em] text-[#91918E] uppercase">
               <tr>
-                <th className="px-6 py-3 font-medium">Participant</th>
-                <th className="px-6 py-3 font-medium">Status</th>
-                <th className="px-6 py-3 font-medium">WPM / Raw</th>
-                <th className="px-6 py-3 font-medium">Accuracy</th>
-                <th className="px-6 py-3 font-medium">Flags</th>
-                <th className="px-6 py-3 font-medium">Events</th>
-                <th className="px-6 py-3 text-right font-medium">Review</th>
+                <th className="px-6 py-3 font-semibold">Participant</th>
+                <th className="px-6 py-3 font-semibold">Status</th>
+                <th className="px-6 py-3 font-semibold">WPM / Raw</th>
+                <th className="px-6 py-3 font-semibold">Accuracy</th>
+                <th className="px-6 py-3 font-semibold">Flags</th>
+                <th className="px-6 py-3 font-semibold">Events</th>
+                <th className="px-6 py-3 text-right font-semibold">Review</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/80">
+            <tbody className="divide-y divide-[#2E302C]">
               {attempts.map((a) => (
-                <tr key={a.id} className="hover:bg-zinc-800/30">
-                  <td className="px-6 py-3.5 font-medium text-white">
+                <tr key={a.id} className="hover:bg-[#222420]">
+                  <td className="px-6 py-3.5 font-medium text-[#F2F1ED]">
                     {a.displayName}
-                    <div className="text-xs font-normal text-zinc-500">
+                    <div className="font-mono text-[11px] text-[#91918E] tabular-nums">
                       {new Date(a.startedAtIso).toLocaleString("en-US", {
                         dateStyle: "short",
                         timeStyle: "short",
                       })}
                     </div>
                   </td>
-                  <td className="px-6 py-3.5">
+                  <td className="px-6 py-3.5 font-mono text-[11px] uppercase">
                     {a.status !== "completed" ? (
-                      <span className="rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-400">
+                      <span className="rounded border border-[#2E302C] bg-[#222420] px-2 py-0.5 text-[#91918E]">
                         {a.status}
                       </span>
                     ) : a.flagged ? (
-                      <span className="rounded bg-red-500/15 px-2 py-0.5 text-xs text-red-300">
-                        Flagged
+                      <span className="rounded border border-[#FF3B30]/40 bg-[#FF3B30]/10 px-2 py-0.5 text-[#FF3B30]">
+                        FLAGGED
                       </span>
                     ) : (
-                      <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">
-                        Verified
+                      <span className="rounded border border-[#2EE59D]/40 bg-[#2EE59D]/10 px-2 py-0.5 text-[#2EE59D]">
+                        VERIFIED
                       </span>
                     )}
                   </td>
-                  <td className="px-6 py-3.5 font-mono text-zinc-200">
-                    {a.wpm ?? "—"} <span className="text-zinc-500">/ {a.rawWpm ?? "—"}</span>
+                  <td className="px-6 py-3.5 font-mono text-[#F2F1ED] tabular-nums">
+                    {a.wpm ?? "—"}{" "}
+                    <span className="text-[#91918E]">/ {a.rawWpm ?? "—"}</span>
                   </td>
-                  <td className="px-6 py-3.5 font-mono text-zinc-300">
+                  <td className="px-6 py-3.5 font-mono text-[#2EE59D] tabular-nums">
                     {a.accuracy !== null ? `${a.accuracy}%` : "—"}
                   </td>
-                  <td className="px-6 py-3.5 font-mono text-xs text-red-300">
+                  <td className="px-6 py-3.5 font-mono text-xs text-[#FF3B30]">
                     {a.flagReasons.length > 0 ? a.flagReasons.join(", ") : "—"}
                   </td>
-                  <td className="px-6 py-3.5 font-mono text-xs text-zinc-400">
+                  <td className="px-6 py-3.5 font-mono text-xs text-[#91918E] tabular-nums">
                     {a.keystrokeCount}
                   </td>
                   <td className="px-6 py-3.5 text-right">
@@ -110,18 +111,18 @@ export function AttemptReviewTable({
                             type="button"
                             disabled={pending}
                             onClick={() => handleReview(a.id, true)}
-                            className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-60"
+                            className="rounded border border-[#2EE59D]/40 bg-[#2EE59D]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#2EE59D] uppercase hover:bg-[#2EE59D]/20 disabled:opacity-60"
                           >
-                            Approve
+                            APPROVE
                           </button>
                         ) : (
                           <button
                             type="button"
                             disabled={pending}
                             onClick={() => handleReview(a.id, false)}
-                            className="rounded-md border border-red-500/40 bg-red-500/10 px-2.5 py-1 text-xs font-medium text-red-300 hover:bg-red-500/20 disabled:opacity-60"
+                            className="rounded border border-[#FF3B30]/40 bg-[#FF3B30]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#FF3B30] uppercase hover:bg-[#FF3B30]/20 disabled:opacity-60"
                           >
-                            Disqualify
+                            DISQUALIFY
                           </button>
                         )}
                       </div>

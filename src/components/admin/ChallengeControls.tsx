@@ -41,7 +41,7 @@ export function ChallengeControls({
   const isoDeadline = localDeadline ? new Date(localDeadline).toISOString() : "";
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded border border-[#2E302C] bg-[#1E201D] p-5">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -54,17 +54,17 @@ export function ChallengeControls({
               );
             })
           }
-          className={`rounded-lg border px-4 py-2 text-sm font-medium transition-colors disabled:opacity-60 ${
+          className={`rounded border px-4 py-2 font-mono text-xs font-semibold tracking-[0.08em] uppercase transition-colors duration-80 disabled:opacity-60 ${
             status === "active"
-              ? "border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20"
-              : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+              ? "border-[#FF3B30]/50 bg-[#FF3B30]/10 text-[#FF3B30] hover:bg-[#FF3B30]/20"
+              : "border-[#2EE59D]/50 bg-[#2EE59D]/10 text-[#2EE59D] hover:bg-[#2EE59D]/20"
           }`}
         >
           {toggling
-            ? "Updating..."
+            ? "UPDATING..."
             : status === "active"
-              ? "Close Challenge"
-              : "Reopen Challenge"}
+              ? "CLOSE CHALLENGE"
+              : "REOPEN CHALLENGE"}
         </button>
       </div>
 
@@ -74,21 +74,21 @@ export function ChallengeControls({
           required
           value={localDeadline}
           onChange={(e) => setLocalDeadline(e.target.value)}
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-100 outline-none focus:border-amber-400"
+          className="rounded border border-[#2E302C] bg-[#191A18] px-3 py-1.5 font-mono text-xs text-[#F2F1ED] outline-none focus:border-[#FF5500]"
         />
         <input type="hidden" name="deadline" value={isoDeadline} />
         <button
           type="submit"
           disabled={extending}
-          className="rounded-lg border border-zinc-700 bg-zinc-800 px-3.5 py-1.5 text-sm font-medium text-zinc-200 transition-colors hover:bg-zinc-700 disabled:opacity-60"
+          className="rounded border border-[#2E302C] bg-[#222420] px-3.5 py-1.5 font-mono text-xs font-semibold tracking-[0.08em] text-[#F2F1ED] uppercase transition-colors duration-80 hover:border-[#FF5500] disabled:opacity-60"
         >
-          {extending ? "Saving..." : "Update Deadline"}
+          {extending ? "SAVING..." : "UPDATE DEADLINE"}
         </button>
         {extendState.error && (
-          <span className="text-xs text-red-400">{extendState.error}</span>
+          <span className="font-mono text-xs text-[#FF3B30]">{extendState.error}</span>
         )}
         {extendState.success && !extendState.error && (
-          <span className="text-xs text-emerald-400">Deadline updated</span>
+          <span className="font-mono text-xs text-[#2EE59D]">DEADLINE UPDATED</span>
         )}
       </form>
     </div>

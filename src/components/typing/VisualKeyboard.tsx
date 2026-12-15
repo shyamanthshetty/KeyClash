@@ -92,22 +92,19 @@ const KEYBOARD_ROWS: KeyDef[][] = [
 const CORRECT_CLASSES = [
   "!opacity-100",
   "!scale-100",
-  "!bg-emerald-400/25",
-  "!shadow-[0_0_12px_rgba(52,211,153,0.45)]",
+  "!bg-[#2EE59D]/30",
 ];
 
 const WRONG_CLASSES = [
   "!opacity-100",
   "!scale-100",
-  "!bg-red-500/30",
-  "!shadow-[0_0_12px_rgba(239,68,68,0.5)]",
+  "!bg-[#FF3B30]/35",
 ];
 
 const NEUTRAL_CLASSES = [
   "!opacity-100",
   "!scale-100",
-  "!bg-[#e2b714]/25",
-  "!shadow-[0_0_12px_rgba(226,183,20,0.45)]",
+  "!bg-[#FF5500]/30",
 ];
 
 const ALL_ACTIVE_CLASSES = [
@@ -187,14 +184,14 @@ export const VisualKeyboard = memo(function VisualKeyboard({ ref }: VisualKeyboa
   return (
     <div
       aria-hidden="true"
-      className="hidden flex-col items-center gap-1.5 rounded-2xl border border-zinc-800/80 bg-[#2c2e31]/70 p-4 select-none md:flex"
+      className="hidden flex-col items-center gap-1.5 rounded border border-[#2E302C] bg-[#1E201D] p-4 select-none md:flex"
     >
       {KEYBOARD_ROWS.map((row, rIdx) => (
         <div key={rIdx} className="flex items-center justify-center gap-1.5">
           {row.map((keyDef) => (
             <div
               key={keyDef.code}
-              className={`relative flex h-9 items-center justify-center overflow-hidden rounded-md border border-zinc-700/70 bg-[#323437] font-mono text-xs font-medium text-[#d1d0c5] ${
+              className={`relative flex h-9 items-center justify-center overflow-hidden rounded border border-[#2E302C] bg-[#222420] font-mono text-xs font-medium tracking-[0.04em] text-[#F2F1ED] ${
                 keyDef.widthClass ?? "w-9 sm:w-10"
               }`}
             >
@@ -206,7 +203,7 @@ export const VisualKeyboard = memo(function VisualKeyboard({ ref }: VisualKeyboa
                     dotRefs.current.delete(keyDef.code);
                   }
                 }}
-                className="pointer-events-none absolute h-7 w-7 scale-50 rounded-full opacity-0 transition-all duration-75"
+                className="pointer-events-none absolute h-7 w-7 scale-50 rounded-full opacity-0 transition-all duration-80"
               />
               <span className="relative z-10">{keyDef.label}</span>
             </div>

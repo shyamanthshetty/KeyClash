@@ -28,7 +28,7 @@ export function LoginForm() {
       });
 
       if (result?.error) {
-        setError("Invalid email or password.");
+        setError("INVALID EMAIL OR PASSWORD.");
         setPending(false);
         return;
       }
@@ -36,7 +36,7 @@ export function LoginForm() {
       router.push(callbackUrl.startsWith("/admin") ? callbackUrl : "/admin");
       router.refresh();
     } catch {
-      setError("Unable to sign in right now. Please try again.");
+      setError("UNABLE TO SIGN IN RIGHT NOW.");
       setPending(false);
     }
   }
@@ -44,13 +44,15 @@ export function LoginForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {error && (
-        <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300">
+        <div className="rounded border border-[#FF3B30]/50 bg-[#FF3B30]/10 px-3.5 py-2.5 font-mono text-xs text-[#FF3B30]">
           {error}
         </div>
       )}
 
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-zinc-300">Email</span>
+      <label className="flex flex-col gap-1.5">
+        <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+          EMAIL
+        </span>
         <input
           type="email"
           required
@@ -58,12 +60,14 @@ export function LoginForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="admin@keyclash.dev"
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-400"
+          className="rounded border border-[#2E302C] bg-[#191A18] px-3.5 py-2.5 font-mono text-sm text-[#F2F1ED] placeholder-[#91918E]/50 outline-none transition-colors duration-80 focus:border-[#FF5500]"
         />
       </label>
 
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-zinc-300">Password</span>
+      <label className="flex flex-col gap-1.5">
+        <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+          PASSWORD
+        </span>
         <div className="relative flex items-center">
           <input
             type={showPassword ? "text" : "password"}
@@ -72,16 +76,16 @@ export function LoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 py-2.5 pr-16 pl-3.5 text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-400"
+            className="w-full rounded border border-[#2E302C] bg-[#191A18] py-2.5 pr-16 pl-3.5 font-mono text-sm text-[#F2F1ED] placeholder-[#91918E]/50 outline-none transition-colors duration-80 focus:border-[#FF5500]"
           />
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? "Hide password" : "Show password"}
             aria-pressed={showPassword}
-            className="absolute right-2 rounded px-2 py-1 text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-200"
+            className="absolute right-2 rounded px-2 py-1 font-mono text-[10px] font-semibold tracking-[0.08em] text-[#91918E] uppercase transition-colors duration-80 hover:text-[#F2F1ED]"
           >
-            {showPassword ? "Hide" : "Show"}
+            {showPassword ? "HIDE" : "SHOW"}
           </button>
         </div>
       </label>
@@ -89,9 +93,9 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-2 rounded bg-[#FF5500] px-4 py-2.5 font-mono text-xs font-bold tracking-[0.1em] text-[#191A18] uppercase transition-colors duration-80 hover:bg-[#ff6a1f] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {pending ? "Signing in..." : "Sign in"}
+        {pending ? "AUTHENTICATING..." : "SIGN IN"}
       </button>
     </form>
   );

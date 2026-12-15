@@ -55,9 +55,10 @@ export function LeaderboardClient({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
-        <span>
-          Auto-updates every 10s · Last updated{" "}
+      <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] tracking-[0.08em] text-[#91918E] uppercase tabular-nums">
+        <span className="inline-flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-[#2EE59D]" />
+          LIVE POLLING 10S · UPDATED{" "}
           {new Date(updatedAt).toLocaleTimeString("en-US", {
             hour: "2-digit",
             minute: "2-digit",
@@ -68,53 +69,53 @@ export function LeaderboardClient({
           type="button"
           onClick={() => void fetchLeaderboard()}
           disabled={refreshing}
-          className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1 font-medium text-zinc-200 transition-colors hover:bg-zinc-800 disabled:opacity-60"
+          className="rounded border border-[#2E302C] bg-[#222420] px-3 py-1 font-mono text-[11px] font-semibold text-[#F2F1ED] uppercase transition-colors duration-80 hover:border-[#FF5500] disabled:opacity-60"
         >
-          {refreshing ? "Refreshing..." : "Refresh"}
+          {refreshing ? "SYNCING..." : "REFRESH"}
         </button>
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/60">
+      <section className="overflow-hidden border border-[#2E302C] bg-[#1E201D]">
         {entries.length === 0 ? (
-          <p className="px-6 py-10 text-center text-sm text-zinc-400">
-            No verified runs on the leaderboard yet. Be the first!
+          <p className="px-6 py-10 text-center text-sm text-[#91918E]">
+            No verified runs on the leaderboard yet.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-zinc-800 bg-zinc-900 text-xs uppercase tracking-wider text-zinc-400">
+              <thead className="border-b border-[#2E302C] bg-[#222420] font-mono text-[11px] tracking-[0.1em] text-[#91918E] uppercase">
                 <tr>
-                  <th className="px-6 py-3.5 font-medium">Rank</th>
-                  <th className="px-6 py-3.5 font-medium">Participant</th>
-                  <th className="px-6 py-3.5 font-medium">WPM</th>
-                  <th className="px-6 py-3.5 font-medium">Accuracy</th>
+                  <th className="px-6 py-3.5 font-semibold">Rank</th>
+                  <th className="px-6 py-3.5 font-semibold">Participant</th>
+                  <th className="px-6 py-3.5 font-semibold">WPM</th>
+                  <th className="px-6 py-3.5 font-semibold">Accuracy</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800/80">
+              <tbody className="divide-y divide-[#2E302C]">
                 {entries.map((entry, idx) => (
                   <tr
                     key={`${entry.rank}-${entry.displayName}-${idx}`}
                     className={
                       entry.isCurrentInvitee
-                        ? "bg-amber-400/10"
-                        : "hover:bg-zinc-800/30"
+                        ? "bg-[#FF5500]/10"
+                        : "hover:bg-[#222420]"
                     }
                   >
-                    <td className="px-6 py-3.5 font-mono font-bold text-amber-400">
-                      #{entry.rank}
+                    <td className="px-6 py-3.5 font-mono font-bold text-[#FF5500] tabular-nums">
+                      #{String(entry.rank).padStart(2, "0")}
                     </td>
-                    <td className="px-6 py-3.5 font-medium text-white">
+                    <td className="px-6 py-3.5 font-medium text-[#F2F1ED]">
                       {entry.displayName}
                       {entry.isCurrentInvitee && (
-                        <span className="ml-2 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
-                          You
+                        <span className="ml-2 rounded border border-[#FF5500]/40 bg-[#FF5500]/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#FF5500] uppercase">
+                          YOU
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-3.5 font-mono font-semibold text-zinc-100">
+                    <td className="px-6 py-3.5 font-mono font-bold text-[#F2F1ED] tabular-nums">
                       {entry.wpm}
                     </td>
-                    <td className="px-6 py-3.5 font-mono text-emerald-400">
+                    <td className="px-6 py-3.5 font-mono text-[#2EE59D] tabular-nums">
                       {entry.accuracy}%
                     </td>
                   </tr>

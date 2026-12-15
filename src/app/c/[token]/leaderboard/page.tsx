@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Suspense } from "react";
+import { ContestantHeader } from "@/components/challenge/ContestantHeader";
 import { LeaderboardClient } from "@/components/challenge/LeaderboardClient";
 import { getInviteeByToken } from "@/lib/db/queries/invitee";
 import { getChallengeLeaderboard } from "@/lib/db/queries/leaderboard";
@@ -14,11 +14,13 @@ async function LeaderboardContent({ params }: LeaderboardPageProps) {
 
   if (!invitee) {
     return (
-      <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8 text-center">
-        <h1 className="text-xl font-bold text-white">Invalid Invite Link</h1>
-        <p className="mt-2 text-sm text-zinc-400">
-          This challenge link could not be found.
-        </p>
+      <div className="flex flex-1 items-center justify-center px-6 py-12">
+        <div className="w-full max-w-lg rounded border border-[#2E302C] bg-[#1E201D] p-8 text-center">
+          <h1 className="font-display text-2xl text-[#F2F1ED]">INVALID INVITE LINK</h1>
+          <p className="mt-2 text-sm text-[#91918E]">
+            This challenge link could not be found.
+          </p>
+        </div>
       </div>
     );
   }
@@ -31,52 +33,49 @@ async function LeaderboardContent({ params }: LeaderboardPageProps) {
     accuracy: row.accuracy,
     isCurrentInvitee: row.inviteeId === invitee.inviteeId,
   }));
+  const formatLabel =
+    invitee.mode === "time" ? `${invitee.amount}S` : `${invitee.amount} WORDS`;
 
   return (
-    <div className="flex w-full max-w-4xl flex-col gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-6">
-        <div>
-          <div className="text-xs uppercase tracking-wider text-zinc-400">
-            KeyClash Live Leaderboard
-          </div>
-          <h1 className="mt-1 text-2xl font-bold text-white">{invitee.title}</h1>
-          <p className="mt-1 text-xs text-zinc-400">
-            {invitee.mode === "time"
-              ? `${invitee.amount}s time`
-              : `${invitee.amount} words`}{" "}
-            · Ranked by best verified run
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Link
-            href={`/c/${token}/results`}
-            className="rounded-lg border border-zinc-700 bg-zinc-800 px-3.5 py-2 text-sm font-medium text-zinc-200 transition-colors hover:bg-zinc-700"
-          >
-            My Results
-          </Link>
-          <Link
-            href={`/c/${token}`}
-            className="rounded-lg bg-amber-400 px-3.5 py-2 text-sm font-semibold text-zinc-950 transition-colors hover:bg-amber-300"
-          >
-            Challenge Home
-          </Link>
-        </div>
-      </header>
-
-      <LeaderboardClient
+    <>
+      <ContestantHeader
         token={token}
-        initialEntries={initialEntries}
-        initialUpdatedAt={new Date().toISOString()}
+        title={invitee.title}
+        displayName={invitee.displayName}
+        format={formatLabel}
+        activeTab="leaderboard"
       />
-    </div>
+
+      <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 px-6 py-10">
+        <header className="border-b border-[#2E302C] pb-5">
+          <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+            LIVE STANDINGS · {formatLabel}
+          </div>
+          <h1 className="mt-1 font-display text-3xl tracking-wide text-[#F2F1ED]">
+            {invitee.title}
+          </h1>
+        </header>
+
+        <LeaderboardClient
+          token={token}
+          initialEntries={initialEntries}
+          initialUpdatedAt={new Date().toISOString()}
+        />
+      </main>
+    </>
   );
 }
 
 export default function LeaderboardPage({ params }: LeaderboardPageProps) {
   return (
-    <div className="flex flex-1 flex-col items-center bg-zinc-950 px-6 py-12 text-zinc-100">
-      <Suspense fallback={<div className="text-sm text-zinc-400">Loading leaderboard...</div>}>
+    <div className="flex flex-1 flex-col bg-[#191A18] text-[#F2F1ED]">
+      <Suspense
+        fallback={
+          <div className="p-10 font-mono text-xs text-[#91918E] uppercase">
+            LOADING LEADERBOARD...
+          </div>
+        }
+      >
         <LeaderboardContent params={params} />
       </Suspense>
     </div>

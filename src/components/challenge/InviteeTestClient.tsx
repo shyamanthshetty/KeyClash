@@ -60,14 +60,14 @@ export function InviteeTestClient({
   return (
     <div className="flex flex-col gap-4">
       {error && (
-        <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <div className="rounded border border-[#FF3B30]/50 bg-[#FF3B30]/10 px-4 py-3 font-mono text-xs text-[#FF3B30]">
           {error}
         </div>
       )}
 
       {submitting && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-          Saving and verifying your run...
+        <div className="rounded border border-[#FF5500]/40 bg-[#FF5500]/10 px-4 py-3 font-mono text-xs text-[#FF5500] uppercase">
+          VERIFYING AND SAVING RUN...
         </div>
       )}
 
