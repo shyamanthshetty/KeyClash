@@ -11,6 +11,7 @@ export function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -63,15 +64,26 @@ export function LoginForm() {
 
       <label className="flex flex-col gap-1.5 text-sm">
         <span className="font-medium text-zinc-300">Password</span>
-        <input
-          type="password"
-          required
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••"
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-400"
-        />
+        <div className="relative flex items-center">
+          <input
+            type={showPassword ? "text" : "password"}
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 py-2.5 pr-16 pl-3.5 text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-400"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-pressed={showPassword}
+            className="absolute right-2 rounded px-2 py-1 text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-200"
+          >
+            {showPassword ? "Hide" : "Show"}
+          </button>
+        </div>
       </label>
 
       <button

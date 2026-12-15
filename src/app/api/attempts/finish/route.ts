@@ -1,0 +1,121 @@
+import { and, eq } from "drizzle-orm";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getDb } from "@/lib/db";
+import { attempts, challenges, invitees } from "@/lib/db/schema";
+import { score, type FlagReason } from "@/lib/scoring";
+import { generateChallengeWords } from "@/lib/words";
+
+const finishAttemptSchema = z.object({
+  token: z.string().min(1),
+  attemptId: z.string().uuid(),
+  keystrokes: z
+    .array(
+      z.object({
+        k: z.string().min(1).max(32),
+        t: z.number().finite().min(0),
+      })
+    )
+    .max(15000),
+});
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const parsed = finishAttemptSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Invalid attempt payload" },
+      { status: 400 }
+    );
+  }
+
+  const { token, attemptId, keystrokes } = parsed.data;
+  const db = getDb();
+
+  const [row] = await db
+    .select({
+      attemptId: attempts.id,
+      status: attempts.status,
+      startedAt: attempts.startedAt,
+      seed: challenges.seed,
+      mode: challenges.mode,
+      amount: challenges.amount,
+    })
+    .from(attempts)
+    .innerJoin(invitees, eq(attempts.inviteeId, invitees.id))
+    .innerJoin(challenges, eq(attempts.challengeId, challenges.id))
+    .where(and(eq(attempts.id, attemptId), eq(invitees.token, token)))
+    .limit(1);
+
+  if (!row) {
+    return NextResponse.json({ error: "Attempt not found" }, { status: 404 });
+  }
+
+  if (row.status !== "started") {
+    return NextResponse.json(
+      { error: "Attempt has already been completed" },
+      { status: 409 }
+    );
+  }
+
+  const expectedWords = generateChallengeWords(row.seed, row.mode, row.amount);
+  const scored = score(expectedWords, keystrokes, {
+    mode: row.mode,
+    amount: row.amount,
+  });
+
+  const flagReasons: FlagReason[] = [...scored.flagReasons];
+  const serverElapsedMs = Math.max(0, Date.now() - row.startedAt.getTime());
+
+  // Check client keystroke span against server wall-clock elapsed time
+  const clientSpanMs =
+    keystrokes.length > 1
+      ? keystrokes[keystrokes.length - 1].t - keystrokes[0].t
+      : 0;
+  if (
+    clientSpanMs > serverElapsedMs + 2000 &&
+    !flagReasons.includes("duration_mismatch")
+  ) {
+    flagReasons.push("duration_mismatch");
+  }
+
+  const flagged = flagReasons.length > 0;
+  const finishedAt = new Date();
+
+  const updated = await db
+    .update(attempts)
+    .set({
+      status: "completed",
+      finishedAt,
+      wpm: scored.wpm,
+      rawWpm: scored.rawWpm,
+      accuracy: scored.accuracy,
+      flagged,
+      flagReasons,
+      keystrokes,
+    })
+    .where(and(eq(attempts.id, attemptId), eq(attempts.status, "started")))
+    .returning({ id: attempts.id });
+
+  if (updated.length === 0) {
+    return NextResponse.json(
+      { error: "Attempt has already been completed" },
+      { status: 409 }
+    );
+  }
+
+  return NextResponse.json({
+    attemptId,
+    wpm: scored.wpm,
+    rawWpm: scored.rawWpm,
+    accuracy: scored.accuracy,
+    flagged,
+    flagReasons,
+  });
+}
