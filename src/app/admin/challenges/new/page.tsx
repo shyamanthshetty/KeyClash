@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { NewChallengeForm } from "@/components/admin/NewChallengeForm";
+import { LoadingPanel } from "@/components/ui/LoadingPanel";
 import { requireAdminOrRedirect } from "@/lib/auth";
 
 async function NewChallengeContent() {
@@ -39,13 +40,7 @@ async function NewChallengeContent() {
 export default function NewChallengePage() {
   return (
     <div className="flex flex-1 flex-col bg-[#191A18] text-[#F2F1ED]">
-      <Suspense
-        fallback={
-          <div className="p-10 font-mono text-xs text-[#91918E] uppercase">
-            LOADING...
-          </div>
-        }
-      >
+      <Suspense fallback={<LoadingPanel label="LOADING..." />}>
         <NewChallengeContent />
       </Suspense>
     </div>

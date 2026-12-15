@@ -2,6 +2,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AdminHeader } from "@/components/admin/AdminHeader";
+import { LoadingPanel } from "@/components/ui/LoadingPanel";
 import { requireAdminOrRedirect } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { challenges, invitees } from "@/lib/db/schema";
@@ -142,13 +143,7 @@ async function AdminDashboardContent() {
 export default function AdminPage() {
   return (
     <div className="flex flex-1 flex-col bg-[#191A18] text-[#F2F1ED]">
-      <Suspense
-        fallback={
-          <div className="p-10 font-mono text-xs text-[#91918E] uppercase">
-            LOADING ADMIN...
-          </div>
-        }
-      >
+      <Suspense fallback={<LoadingPanel label="LOADING ADMIN..." />}>
         <AdminDashboardContent />
       </Suspense>
     </div>

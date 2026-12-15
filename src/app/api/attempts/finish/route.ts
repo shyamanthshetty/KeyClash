@@ -46,6 +46,8 @@ export async function POST(request: Request) {
       seed: challenges.seed,
       mode: challenges.mode,
       amount: challenges.amount,
+      attemptsUsed: invitees.attemptsUsed,
+      maxAttempts: challenges.maxAttempts,
     })
     .from(attempts)
     .innerJoin(invitees, eq(attempts.inviteeId, invitees.id))
@@ -117,5 +119,7 @@ export async function POST(request: Request) {
     accuracy: scored.accuracy,
     flagged,
     flagReasons,
+    attemptsRemaining: Math.max(0, row.maxAttempts - row.attemptsUsed),
+    maxAttempts: row.maxAttempts,
   });
 }

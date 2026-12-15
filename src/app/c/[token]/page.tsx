@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ContestantHeader } from "@/components/challenge/ContestantHeader";
 import { InviteeLandingClient } from "@/components/challenge/InviteeLandingClient";
+import { LoadingPanel } from "@/components/ui/LoadingPanel";
 import { getInviteeByToken } from "@/lib/db/queries/invitee";
 
 interface ChallengeLandingProps {
@@ -127,13 +128,7 @@ async function ChallengeLandingContent({ params }: ChallengeLandingProps) {
 export default function ChallengeLandingPage({ params }: ChallengeLandingProps) {
   return (
     <div className="flex flex-1 flex-col bg-[#191A18] text-[#F2F1ED]">
-      <Suspense
-        fallback={
-          <div className="p-10 font-mono text-xs text-[#91918E] uppercase">
-            LOADING CHALLENGE...
-          </div>
-        }
-      >
+      <Suspense fallback={<LoadingPanel label="LOADING CHALLENGE..." />}>
         <ChallengeLandingContent params={params} />
       </Suspense>
     </div>

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ContestantHeader } from "@/components/challenge/ContestantHeader";
 import { LeaderboardClient } from "@/components/challenge/LeaderboardClient";
+import { LoadingPanel } from "@/components/ui/LoadingPanel";
 import { getInviteeByToken } from "@/lib/db/queries/invitee";
 import { getChallengeLeaderboard } from "@/lib/db/queries/leaderboard";
 
@@ -69,13 +70,7 @@ async function LeaderboardContent({ params }: LeaderboardPageProps) {
 export default function LeaderboardPage({ params }: LeaderboardPageProps) {
   return (
     <div className="flex flex-1 flex-col bg-[#191A18] text-[#F2F1ED]">
-      <Suspense
-        fallback={
-          <div className="p-10 font-mono text-xs text-[#91918E] uppercase">
-            LOADING LEADERBOARD...
-          </div>
-        }
-      >
+      <Suspense fallback={<LoadingPanel label="LOADING LEADERBOARD..." />}>
         <LeaderboardContent params={params} />
       </Suspense>
     </div>

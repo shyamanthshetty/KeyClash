@@ -6,6 +6,7 @@ import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AttemptReviewTable } from "@/components/admin/AttemptReviewTable";
 import { ChallengeControls } from "@/components/admin/ChallengeControls";
 import { InviteeManager } from "@/components/admin/InviteeManager";
+import { LoadingPanel } from "@/components/ui/LoadingPanel";
 import { requireAdminOrRedirect } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { getChallengeLeaderboard } from "@/lib/db/queries/leaderboard";
@@ -286,13 +287,7 @@ async function ChallengeDetailContent({ params }: ChallengeDetailProps) {
 export default function ChallengeDetailPage({ params }: ChallengeDetailProps) {
   return (
     <div className="flex flex-1 flex-col bg-[#191A18] text-[#F2F1ED]">
-      <Suspense
-        fallback={
-          <div className="p-10 font-mono text-xs text-[#91918E] uppercase">
-            LOADING CHALLENGE...
-          </div>
-        }
-      >
+      <Suspense fallback={<LoadingPanel label="LOADING CHALLENGE..." />}>
         <ChallengeDetailContent params={params} />
       </Suspense>
     </div>

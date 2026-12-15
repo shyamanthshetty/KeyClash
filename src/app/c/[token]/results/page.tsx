@@ -2,6 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ContestantHeader } from "@/components/challenge/ContestantHeader";
+import { LoadingPanel } from "@/components/ui/LoadingPanel";
 import { getDb } from "@/lib/db";
 import { getInviteeByToken } from "@/lib/db/queries/invitee";
 import { attempts } from "@/lib/db/schema";
@@ -244,13 +245,7 @@ async function ResultsContent({ params, searchParams }: ResultsPageProps) {
 export default function ResultsPage({ params, searchParams }: ResultsPageProps) {
   return (
     <div className="flex flex-1 flex-col bg-[#191A18] text-[#F2F1ED]">
-      <Suspense
-        fallback={
-          <div className="p-10 font-mono text-xs text-[#91918E] uppercase">
-            LOADING RESULTS...
-          </div>
-        }
-      >
+      <Suspense fallback={<LoadingPanel label="LOADING RESULTS..." />}>
         <ResultsContent params={params} searchParams={searchParams} />
       </Suspense>
     </div>

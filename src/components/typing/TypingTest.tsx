@@ -27,6 +27,7 @@ export interface TypingTestProps {
   amount: number;
   allowRestart?: boolean;
   disabled?: boolean;
+  hideResultSummary?: boolean;
   onRestart?: () => void;
   onComplete: (keystrokes: KeystrokeEvent[], previewScore: ScoreResult) => void | Promise<void>;
 }
@@ -118,6 +119,7 @@ export function TypingTest({
   amount,
   allowRestart = false,
   disabled = false,
+  hideResultSummary = false,
   onRestart,
   onComplete,
 }: TypingTestProps) {
@@ -430,6 +432,9 @@ export function TypingTest({
   const timeSecondsDisplay = Math.ceil(timeLeftMs / 1000);
 
   if (finished && finalResult) {
+    if (hideResultSummary) {
+      return null;
+    }
     return (
       <div className="flex flex-col justify-between gap-6 rounded border border-[#2E302C] bg-[#1E201D] p-7 sm:p-9">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2E302C] pb-5">

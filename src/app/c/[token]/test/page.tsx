@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import Link from "next/link";
 import { Suspense } from "react";
 import { InviteeTestClient } from "@/components/challenge/InviteeTestClient";
+import { LoadingPanel } from "@/components/ui/LoadingPanel";
 import { getDb } from "@/lib/db";
 import { attempts, challenges, invitees } from "@/lib/db/schema";
 
@@ -105,13 +106,7 @@ export default function InviteeTestPage({
 }: InviteeTestPageProps) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center bg-[#191A18] px-6 py-10 text-[#F2F1ED]">
-      <Suspense
-        fallback={
-          <div className="font-mono text-xs text-[#91918E] uppercase">
-            LOADING RUN...
-          </div>
-        }
-      >
+      <Suspense fallback={<LoadingPanel label="LOADING RUN..." />}>
         <InviteeTestContent params={params} searchParams={searchParams} />
       </Suspense>
     </div>
