@@ -51,7 +51,7 @@ export default function DevTypingPage() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col justify-start gap-10 px-6 pt-8 pb-10 sm:px-10 sm:pt-14 lg:pt-24 xl:pt-32">
+      <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col justify-start gap-8 px-6 pt-[clamp(1rem,8vh,7rem)] pb-6 sm:px-10">
         {/* Centered Monkeytype-style Mode Pill Bar */}
         <div className="flex justify-center">
           <div className="inline-flex flex-wrap items-center gap-1 rounded border border-[#2E302C] bg-[#1E201D] p-1">

@@ -107,7 +107,7 @@ export default function InviteeTestPage({
   searchParams,
 }: InviteeTestPageProps) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-start bg-[#191A18] px-6 pt-8 pb-10 text-[#F2F1ED] sm:pt-14 lg:pt-24 xl:pt-32">
+    <div className="flex flex-1 flex-col items-center justify-start bg-[#191A18] px-6 pt-[clamp(1rem,8vh,7rem)] pb-6 text-[#F2F1ED]">
       <Suspense fallback={<LoadingPanel label="LOADING RUN..." />}>
         <InviteeTestContent params={params} searchParams={searchParams} />
       </Suspense>
