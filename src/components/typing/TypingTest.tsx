@@ -17,9 +17,17 @@ import type { KeystrokeEvent } from "@/lib/db/schema";
 import { score, type ScoreResult } from "@/lib/scoring";
 import { generateChallengeWords } from "@/lib/words";
 import {
-  VisualKeyboard,
-  type VisualKeyboardHandle,
-} from "@/components/typing/VisualKeyboard";
+  ErrorTelemetryPanel,
+  type MistakeMarker,
+  type TelemetrySample,
+} from "@/components/typing/ErrorTelemetryPanel";
+
+export interface TypingTelemetrySummary {
+  samples: TelemetrySample[];
+  mistakes: MistakeMarker[];
+  keyErrorCounts: Record<string, number>;
+  elapsedSec: number;
+}
 
 export interface TypingTestProps {
   seed: string;
@@ -28,8 +36,14 @@ export interface TypingTestProps {
   allowRestart?: boolean;
   disabled?: boolean;
   hideResultSummary?: boolean;
+  attemptNumber?: number;
+  maxAttempts?: number;
   onRestart?: () => void;
-  onComplete: (keystrokes: KeystrokeEvent[], previewScore: ScoreResult) => void | Promise<void>;
+  onComplete: (
+    keystrokes: KeystrokeEvent[],
+    previewScore: ScoreResult,
+    telemetry: TypingTelemetrySummary
+  ) => void | Promise<void>;
 }
 
 const MAX_EXTRA_CHARS_PER_WORD = 12;
@@ -40,7 +54,6 @@ interface WordItemProps {
   isCurrent: boolean;
   isPast: boolean;
   activeRef?: React.Ref<HTMLSpanElement>;
-  caretTargetRef?: React.Ref<HTMLSpanElement>;
 }
 
 const WordItem = memo(function WordItem({
@@ -49,10 +62,10 @@ const WordItem = memo(function WordItem({
   isCurrent,
   isPast,
   activeRef,
-  caretTargetRef,
 }: WordItemProps) {
   const hasWordError = isPast && typed !== word;
   const extraChars = typed.length > word.length ? typed.slice(word.length) : "";
+  const isAtEnd = isCurrent && typed.length >= word.length;
 
   return (
     <span
@@ -69,13 +82,13 @@ const WordItem = memo(function WordItem({
 
         let colorClass = "text-[#91918E]";
         if (typedChar !== undefined) {
-          colorClass = typedChar === char ? "text-[#F2F1ED]" : "text-[#FF3B30]";
+          colorClass = typedChar === char ? "text-[#2EE59D]" : "text-[#FF3B30]";
         }
 
         return (
           <span
             key={cIdx}
-            ref={isCaretHere ? caretTargetRef : undefined}
+            data-caret={isCaretHere ? "true" : undefined}
             className={colorClass}
           >
             {char}
@@ -83,29 +96,14 @@ const WordItem = memo(function WordItem({
         );
       })}
 
-      {extraChars.split("").map((extra, eIdx) => {
-        const isCaretHere =
-          isCurrent && typed.length === word.length + eIdx;
-        return (
-          <span
-            key={`extra-${eIdx}`}
-            ref={isCaretHere ? caretTargetRef : undefined}
-            className="text-[#FF3B30]/75"
-          >
-            {extra}
-          </span>
-        );
-      })}
+      {extraChars.split("").map((extra, eIdx) => (
+        <span key={`extra-${eIdx}`} className="text-[#FF3B30]/75">
+          {extra}
+        </span>
+      ))}
 
-      {isCurrent && typed.length >= word.length && (
-        <span
-          ref={
-            typed.length >= word.length + extraChars.length
-              ? caretTargetRef
-              : undefined
-          }
-          className="inline-block w-0"
-        >
+      {isAtEnd && (
+        <span data-caret="true" className="inline">
           {"\u200b"}
         </span>
       )}
@@ -120,6 +118,8 @@ export function TypingTest({
   allowRestart = false,
   disabled = false,
   hideResultSummary = false,
+  attemptNumber,
+  maxAttempts,
   onRestart,
   onComplete,
 }: TypingTestProps) {
@@ -135,35 +135,65 @@ export function TypingTest({
   const [finalResult, setFinalResult] = useState<ScoreResult | null>(null);
   const [focused, setFocused] = useState(true);
   const [tabArmed, setTabArmed] = useState(false);
-  const [showKeyboard, setShowKeyboard] = useState(true);
   const [timeLeftMs, setTimeLeftMs] = useState<number>(
     mode === "time" ? amount * 1000 : 0
   );
-  const [liveWpm, setLiveWpm] = useState(0);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [telemetrySamples, setTelemetrySamples] = useState<TelemetrySample[]>([]);
+  const [mistakeMarkers, setMistakeMarkers] = useState<MistakeMarker[]>([]);
+  const [keyErrorCounts, setKeyErrorCounts] = useState<Record<string, number>>({});
 
   const startPerfRef = useRef<number | null>(null);
   const keystrokesRef = useRef<KeystrokeEvent[]>([]);
   const typedWordsRef = useRef<string[]>(words.map(() => ""));
   const currentWordIndexRef = useRef(0);
   const completedRef = useRef(false);
+  const totalPressesRef = useRef(0);
+  const correctPressesRef = useRef(0);
+  const mistakesRef = useRef<MistakeMarker[]>([]);
+  const keyErrorCountsRef = useRef<Record<string, number>>({});
   const containerRef = useRef<HTMLDivElement>(null);
   const wordsWrapperRef = useRef<HTMLDivElement>(null);
   const activeWordRef = useRef<HTMLSpanElement>(null);
-  const caretTargetRef = useRef<HTMLSpanElement>(null);
   const caretElRef = useRef<HTMLSpanElement>(null);
   const tabTimerRef = useRef<number | null>(null);
-  const keyboardRef = useRef<VisualKeyboardHandle>(null);
 
   const finishTest = useCallback(
     (finalKeystrokes: KeystrokeEvent[]) => {
       if (completedRef.current) return;
       completedRef.current = true;
       const preview = score(words, finalKeystrokes, { mode, amount });
+      const finalSec =
+        startPerfRef.current !== null
+          ? (performance.now() - startPerfRef.current) / 1000
+          : preview.elapsedMs / 1000;
+      const finalAcc =
+        totalPressesRef.current > 0
+          ? Number(
+              ((correctPressesRef.current / totalPressesRef.current) * 100).toFixed(1)
+            )
+          : 100;
+      const finalSamples = [
+        ...telemetrySamples,
+        { tSec: finalSec, accuracy: finalAcc },
+      ];
+      const finalMistakes = mistakesRef.current;
+      const finalErrors = { ...keyErrorCountsRef.current };
+
+      setElapsedSec(finalSec);
+      setTelemetrySamples(finalSamples);
+      setMistakeMarkers(finalMistakes);
+      setKeyErrorCounts(finalErrors);
       setFinalResult(preview);
       setFinished(true);
-      void onComplete(finalKeystrokes, preview);
+      void onComplete(finalKeystrokes, preview, {
+        samples: finalSamples,
+        mistakes: finalMistakes,
+        keyErrorCounts: finalErrors,
+        elapsedSec: finalSec,
+      });
     },
-    [words, mode, amount, onComplete]
+    [words, mode, amount, onComplete, telemetrySamples]
   );
 
   const resetTest = useCallback(() => {
@@ -182,6 +212,10 @@ export function TypingTest({
     typedWordsRef.current = empty;
     currentWordIndexRef.current = 0;
     completedRef.current = false;
+    totalPressesRef.current = 0;
+    correctPressesRef.current = 0;
+    mistakesRef.current = [];
+    keyErrorCountsRef.current = {};
     setTypedWords(empty);
     setCurrentWordIndex(0);
     setStarted(false);
@@ -189,7 +223,10 @@ export function TypingTest({
     setFinalResult(null);
     setTabArmed(false);
     setTimeLeftMs(mode === "time" ? amount * 1000 : 0);
-    setLiveWpm(0);
+    setElapsedSec(0);
+    setTelemetrySamples([]);
+    setMistakeMarkers([]);
+    setKeyErrorCounts({});
     window.requestAnimationFrame(() => {
       containerRef.current?.focus();
     });
@@ -230,33 +267,32 @@ export function TypingTest({
     containerRef.current?.focus();
   }, []);
 
-  // Scroll active word into view when advancing words
-  useEffect(() => {
+  // Scroll active word and measure [data-caret="true"] directly so caret never snaps back
+  const currentTypedWord = typedWords[currentWordIndex] ?? "";
+  useLayoutEffect(() => {
     activeWordRef.current?.scrollIntoView({
       block: "nearest",
       behavior: "auto",
     });
-  }, [currentWordIndex]);
 
-  // Measure target character position to glide the single caret smoothly via DOM ref (zero extra renders)
-  const currentTypedWord = typedWords[currentWordIndex] ?? "";
-  useLayoutEffect(() => {
     const wrapper = wordsWrapperRef.current;
-    const target = caretTargetRef.current;
     const caret = caretElRef.current;
-    if (!wrapper || !target || !caret) return;
+    if (!wrapper || !caret) return;
+
+    const target = wrapper.querySelector<HTMLElement>('[data-caret="true"]');
+    if (!target) return;
 
     const wrapperRect = wrapper.getBoundingClientRect();
     const targetRect = target.getBoundingClientRect();
-    const x = Math.round(targetRect.left - wrapperRect.left);
-    const y = Math.round(targetRect.top - wrapperRect.top + 3);
-    const height = Math.max(20, Math.round(targetRect.height - 6));
+    const x = targetRect.left - wrapperRect.left;
+    const y = targetRect.top - wrapperRect.top + 8;
+    const height = Math.max(26, targetRect.height - 16);
 
-    caret.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    caret.style.height = `${height}px`;
+    caret.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    caret.style.height = `${height.toFixed(1)}px`;
   }, [currentWordIndex, currentTypedWord, finished]);
 
-  // Timer + throttled live WPM update
+  // Timer + background telemetry sampling (no live WPM distraction)
   useEffect(() => {
     if (!started || finished) return;
 
@@ -264,6 +300,8 @@ export function TypingTest({
     const interval = window.setInterval(() => {
       if (startPerfRef.current === null) return;
       const elapsed = performance.now() - startPerfRef.current;
+      const sec = elapsed / 1000;
+      setElapsedSec(sec);
 
       if (mode === "time") {
         const remaining = Math.max(0, amount * 1000 - elapsed);
@@ -276,17 +314,21 @@ export function TypingTest({
       }
 
       tick++;
-      if (tick % 2 === 0 && elapsed >= 500) {
-        const preview = score(words, keystrokesRef.current, {
-          mode: "words",
-          amount,
-        });
-        setLiveWpm(preview.wpm);
+      if (tick % 5 === 0) {
+        const acc =
+          totalPressesRef.current > 0
+            ? Number(
+                ((correctPressesRef.current / totalPressesRef.current) * 100).toFixed(1)
+              )
+            : 100;
+        setTelemetrySamples((prev) => [...prev, { tSec: sec, accuracy: acc }]);
+        setMistakeMarkers(mistakesRef.current);
+        setKeyErrorCounts({ ...keyErrorCountsRef.current });
       }
     }, 100);
 
     return () => window.clearInterval(interval);
-  }, [started, finished, mode, amount, words, finishTest]);
+  }, [started, finished, mode, amount, finishTest]);
 
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (disabled || finished || completedRef.current) return;
@@ -294,7 +336,6 @@ export function TypingTest({
     // Handle Ctrl+Backspace / Alt+Backspace (Option+Backspace on macOS) to clear whole word
     if ((e.ctrlKey || e.altKey) && e.key === "Backspace") {
       e.preventDefault();
-      keyboardRef.current?.pressKey(e.code, "correct");
       if (startPerfRef.current === null) return;
 
       const t = Math.max(0, Math.round(performance.now() - startPerfRef.current));
@@ -360,7 +401,6 @@ export function TypingTest({
     const currentTyped = typedWordsRef.current[idx];
 
     if (key === "Backspace") {
-      keyboardRef.current?.pressKey(e.code, "correct");
       if (currentTyped.length > 0) {
         const nextTyped = currentTyped.slice(0, -1);
         typedWordsRef.current[idx] = nextTyped;
@@ -381,14 +421,20 @@ export function TypingTest({
 
     if (key === " ") {
       if (currentTyped.length === 0) {
-        keyboardRef.current?.pressKey(e.code, "wrong");
         return;
       }
 
-      keyboardRef.current?.pressKey(
-        e.code,
-        currentTyped === expectedWord ? "correct" : "wrong"
-      );
+      totalPressesRef.current++;
+      if (currentTyped === expectedWord) {
+        correctPressesRef.current++;
+      } else {
+        mistakesRef.current = [
+          ...mistakesRef.current,
+          { tSec: t / 1000, expectedChar: " " },
+        ];
+        keyErrorCountsRef.current[" "] =
+          (keyErrorCountsRef.current[" "] ?? 0) + 1;
+      }
 
       if (idx === words.length - 1) {
         finishTest(keystrokesRef.current);
@@ -401,14 +447,24 @@ export function TypingTest({
     }
 
     if (currentTyped.length >= expectedWord.length + MAX_EXTRA_CHARS_PER_WORD) {
-      keyboardRef.current?.pressKey(e.code, "wrong");
       return;
     }
 
+    const expectedChar = expectedWord[currentTyped.length];
     const isCorrectChar =
-      currentTyped.length < expectedWord.length &&
-      key === expectedWord[currentTyped.length];
-    keyboardRef.current?.pressKey(e.code, isCorrectChar ? "correct" : "wrong");
+      currentTyped.length < expectedWord.length && key === expectedChar;
+    totalPressesRef.current++;
+    if (isCorrectChar) {
+      correctPressesRef.current++;
+    } else {
+      const errKey = expectedChar ?? key;
+      mistakesRef.current = [
+        ...mistakesRef.current,
+        { tSec: t / 1000, expectedChar: errKey },
+      ];
+      keyErrorCountsRef.current[errKey] =
+        (keyErrorCountsRef.current[errKey] ?? 0) + 1;
+    }
 
     const nextTyped = currentTyped + key;
     typedWordsRef.current[idx] = nextTyped;
@@ -436,127 +492,131 @@ export function TypingTest({
       return null;
     }
     return (
-      <div className="flex flex-col justify-between gap-6 rounded border border-[#2E302C] bg-[#1E201D] p-7 sm:p-9">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2E302C] pb-5">
-          <div>
-            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-              {mode === "time" ? `${amount}S TIME` : `${amount} WORDS`}
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col justify-between gap-6 rounded border border-[#2E302C] bg-[#1E201D] p-7 sm:p-9">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2E302C] pb-5">
+            <div>
+              <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+                {mode === "time" ? `${amount}S TIME` : `${amount} WORDS`}
+              </div>
+              <h2 className="mt-1 font-headline text-2xl tracking-wide text-[#F2F1ED]">
+                RUN COMPLETE
+              </h2>
             </div>
-            <h2 className="mt-1 font-display text-2xl tracking-wide text-[#F2F1ED]">
-              RUN COMPLETE
-            </h2>
+
+            {allowRestart && (
+              <button
+                type="button"
+                onClick={resetTest}
+                className="rounded bg-[#FF5500] px-5 py-2.5 font-mono text-xs font-bold tracking-[0.1em] text-[#191A18] uppercase transition-colors duration-80 hover:bg-[#E9E6DF]"
+              >
+                TRY AGAIN
+              </button>
+            )}
           </div>
 
-          {allowRestart && (
-            <button
-              type="button"
-              onClick={resetTest}
-              className="rounded bg-[#FF5500] px-5 py-2.5 font-mono text-xs font-bold tracking-[0.1em] text-[#191A18] uppercase transition-colors duration-80 hover:bg-[#ff6a1f]"
-            >
-              TRY AGAIN
-            </button>
-          )}
+          <div className="grid gap-8 sm:grid-cols-4">
+            <div>
+              <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+                WPM
+              </div>
+              <div className="mt-2 font-display text-5xl font-bold text-[#FF5500] tabular-nums sm:text-6xl">
+                {finalResult.wpm}
+              </div>
+            </div>
+
+            <div>
+              <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+                ACCURACY
+              </div>
+              <div className="mt-2 font-display text-5xl font-bold text-[#2EE59D] tabular-nums sm:text-6xl">
+                {finalResult.accuracy}%
+              </div>
+            </div>
+
+            <div>
+              <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+                RAW WPM
+              </div>
+              <div className="mt-2 font-display text-4xl font-semibold text-[#F2F1ED] tabular-nums">
+                {finalResult.rawWpm}
+              </div>
+            </div>
+
+            <div>
+              <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+                STATUS
+              </div>
+              <div className="mt-3 font-mono text-xs uppercase">
+                {finalResult.flagged ? (
+                  <span className="rounded border border-[#FF3B30]/40 bg-[#FF3B30]/15 px-3 py-1.5 text-[#FF3B30]">
+                    FLAGGED ({finalResult.flagReasons.join(", ")})
+                  </span>
+                ) : (
+                  <span className="rounded border border-[#2EE59D]/40 bg-[#2EE59D]/10 px-3 py-1.5 text-[#2EE59D]">
+                    VERIFIED
+                  </span>
+                )}
+              </div>
+              <div className="mt-3 font-mono text-xs text-[#91918E] tabular-nums">
+                {finalResult.correctChars} correct chars ·{" "}
+                {(finalResult.elapsedMs / 1000).toFixed(1)}s
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="grid gap-8 sm:grid-cols-4">
-          <div>
-            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-              WPM
-            </div>
-            <div className="mt-2 font-mono text-5xl font-bold text-[#FF5500] tabular-nums sm:text-6xl">
-              {finalResult.wpm}
-            </div>
-          </div>
-
-          <div>
-            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-              ACCURACY
-            </div>
-            <div className="mt-2 font-mono text-5xl font-bold text-[#2EE59D] tabular-nums sm:text-6xl">
-              {finalResult.accuracy}%
-            </div>
-          </div>
-
-          <div>
-            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-              RAW WPM
-            </div>
-            <div className="mt-2 font-mono text-4xl font-semibold text-[#F2F1ED] tabular-nums">
-              {finalResult.rawWpm}
-            </div>
-          </div>
-
-          <div>
-            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-              STATUS
-            </div>
-            <div className="mt-3 font-mono text-xs uppercase">
-              {finalResult.flagged ? (
-                <span className="rounded border border-[#FF3B30]/40 bg-[#FF3B30]/15 px-3 py-1.5 text-[#FF3B30]">
-                  FLAGGED ({finalResult.flagReasons.join(", ")})
-                </span>
-              ) : (
-                <span className="rounded border border-[#2EE59D]/40 bg-[#2EE59D]/10 px-3 py-1.5 text-[#2EE59D]">
-                  VERIFIED
-                </span>
-              )}
-            </div>
-            <div className="mt-3 font-mono text-xs text-[#91918E] tabular-nums">
-              {finalResult.correctChars} correct chars ·{" "}
-              {(finalResult.elapsedMs / 1000).toFixed(1)}s
-            </div>
-          </div>
-        </div>
+        <ErrorTelemetryPanel
+          samples={telemetrySamples}
+          mistakes={mistakeMarkers}
+          keyErrorCounts={keyErrorCounts}
+          elapsedSec={elapsedSec}
+        />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* Top Telemetry HUD */}
-      <div className="flex items-center justify-between px-1 font-mono text-sm">
-        <div className="flex items-center gap-6 tabular-nums">
+    <div className="flex flex-col gap-3">
+      {/* Subtle Top Bar aligned with word edges */}
+      <div className="flex items-center justify-between px-1 sm:px-3">
+        <div className="flex items-baseline gap-3">
           {mode === "time" ? (
-            <span className="text-2xl font-bold text-[#FF5500]">
+            <span className="font-display text-2xl font-bold text-[#FF5500] tabular-nums">
               {timeSecondsDisplay}
             </span>
           ) : (
-            <span className="text-2xl font-bold text-[#FF5500]">
+            <span className="font-display text-2xl font-bold text-[#FF5500] tabular-nums">
               {Math.min(currentWordIndex + (finished ? 1 : 0), words.length)}
-              <span className="text-[#91918E]">/{words.length}</span>
+              <span className="text-base text-[#91918E]">/{words.length}</span>
             </span>
           )}
-
-          <span className="text-[#91918E]">
-            <span className="font-semibold text-[#F2F1ED]">{liveWpm}</span> WPM
-          </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setShowKeyboard((v) => !v);
-              containerRef.current?.focus();
-            }}
-            className="hidden rounded border border-[#2E302C] bg-[#222420] px-3 py-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-[#F2F1ED] uppercase transition-colors duration-80 hover:border-[#464744] md:inline-flex"
-          >
-            {showKeyboard ? "HIDE KEYBOARD" : "SHOW KEYBOARD"}
-          </button>
-
-          {allowRestart && (
-            <button
-              type="button"
-              onClick={resetTest}
-              className="rounded border border-[#2E302C] bg-[#222420] px-3 py-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-[#F2F1ED] uppercase transition-colors duration-80 hover:border-[#FF5500]"
-            >
-              RESTART
-            </button>
-          )}
-        </div>
+        {attemptNumber && maxAttempts && (
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase tabular-nums">
+              ATTEMPT {attemptNumber} OF {maxAttempts}
+            </span>
+            <div className="flex items-center gap-1" aria-hidden="true">
+              {Array.from({ length: maxAttempts }).map((_, i) => {
+                const idx = i + 1;
+                const barClass =
+                  idx < attemptNumber
+                    ? "bg-[#91918E]"
+                    : idx === attemptNumber
+                      ? "bg-[#FF5500]"
+                      : "border border-[#464744] bg-[#191A18]";
+                return (
+                  <span key={idx} className={`h-2 w-3.5 rounded-xs ${barClass}`} />
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Typing Canvas */}
+      {/* Monkeytype-proportioned 3-Line Typing Canvas */}
       <div
         ref={containerRef}
         tabIndex={0}
@@ -571,7 +631,7 @@ export function TypingTest({
         onDrop={preventClipboardOrDrop}
         onContextMenu={preventClipboardOrDrop}
         onClick={() => containerRef.current?.focus()}
-        className="relative max-h-[11.5rem] overflow-hidden rounded border border-[#2E302C] bg-[#1E201D] p-6 font-mono text-xl leading-[2.4rem] tracking-wide outline-none select-none focus:border-[#FF5500] sm:p-8 sm:text-[22px] sm:leading-[38px]"
+        className="relative h-[174px] overflow-hidden bg-transparent px-1 py-1.5 font-mono text-[24px] leading-[54px] tracking-[0.03em] outline-none select-none sm:px-3 sm:text-[28px]"
       >
         {!focused && !finished && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#191A18]/90">
@@ -581,17 +641,17 @@ export function TypingTest({
           </div>
         )}
 
-        <div ref={wordsWrapperRef} className="relative flex flex-wrap gap-x-3 gap-y-1">
+        <div ref={wordsWrapperRef} className="relative flex flex-wrap gap-x-3.5 gap-y-0">
           {/* Smooth gliding caret */}
           {!finished && (
             <span
               ref={caretElRef}
               aria-hidden="true"
               style={{
-                transform: "translate3d(0px, 4px, 0)",
-                height: "28px",
+                transform: "translate3d(0px, 8px, 0)",
+                height: "36px",
               }}
-              className={`pointer-events-none absolute top-0 left-0 w-[2.5px] rounded-xs bg-[#FF5500] transition-transform duration-80 ease-out will-change-transform ${
+              className={`pointer-events-none absolute top-0 left-0 w-[2.5px] rounded-xs bg-[#FF5500] transition-transform duration-100 ease-out will-change-transform ${
                 !started ? "animate-pulse" : ""
               }`}
             />
@@ -607,16 +667,27 @@ export function TypingTest({
                 isCurrent={isCurrent}
                 isPast={wIdx < currentWordIndex}
                 activeRef={isCurrent ? activeWordRef : undefined}
-                caretTargetRef={isCurrent ? caretTargetRef : undefined}
               />
             );
           })}
         </div>
       </div>
 
-      {showKeyboard && <VisualKeyboard ref={keyboardRef} />}
+      {allowRestart && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={resetTest}
+            aria-label="Restart test"
+            title="Restart test (Tab + Enter)"
+            className="rounded p-2 font-mono text-sm text-[#91918E] transition-colors duration-80 hover:text-[#F2F1ED]"
+          >
+            ↻
+          </button>
+        </div>
+      )}
 
-      <p className="text-center font-mono text-[11px] tracking-[0.08em] text-[#91918E] uppercase">
+      <p className="pt-2 text-center font-mono text-[11px] tracking-[0.08em] text-[#91918E] uppercase">
         {tabArmed && allowRestart ? (
           <span className="text-[#FF5500]">PRESS ENTER TO RESTART</span>
         ) : !started ? (

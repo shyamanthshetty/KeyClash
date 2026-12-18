@@ -72,7 +72,7 @@ async function InviteeTestContent({ params, searchParams }: InviteeTestPageProps
   }
 
   return (
-    <div className="flex w-full max-w-[1200px] flex-col gap-6">
+    <div className="flex w-full max-w-[1500px] flex-col gap-6 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2E302C] pb-4">
         <div>
           <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase tabular-nums">
@@ -95,6 +95,8 @@ async function InviteeTestContent({ params, searchParams }: InviteeTestPageProps
         seed={row.seed}
         mode={row.mode}
         amount={row.amount}
+        attemptNumber={row.attemptsUsed}
+        maxAttempts={row.maxAttempts}
       />
     </div>
   );
@@ -105,7 +107,7 @@ export default function InviteeTestPage({
   searchParams,
 }: InviteeTestPageProps) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center bg-[#191A18] px-6 py-10 text-[#F2F1ED]">
+    <div className="flex flex-1 flex-col items-center justify-start bg-[#191A18] px-6 pt-8 pb-10 text-[#F2F1ED] sm:pt-14 lg:pt-24 xl:pt-32">
       <Suspense fallback={<LoadingPanel label="LOADING RUN..." />}>
         <InviteeTestContent params={params} searchParams={searchParams} />
       </Suspense>
