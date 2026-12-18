@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 interface InviteeLandingClientProps {
@@ -21,7 +20,6 @@ export function InviteeLandingClient({
   canStart,
   blockedReason,
 }: InviteeLandingClientProps) {
-  const router = useRouter();
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +48,9 @@ export function InviteeLandingClient({
         return;
       }
 
-      router.push(`/c/${token}/test?attemptId=${encodeURIComponent(data.attemptId)}`);
+      window.location.assign(
+        `/c/${token}/test?attemptId=${encodeURIComponent(data.attemptId)}`
+      );
     } catch {
       setError("Network error while starting attempt.");
       setStarting(false);
