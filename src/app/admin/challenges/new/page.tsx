@@ -20,7 +20,7 @@ async function NewChallengeContent() {
           >
             ← BACK TO CHALLENGES
           </Link>
-          <h1 className="mt-2 font-display text-3xl tracking-wide text-[#F2F1ED]">
+          <h1 className="mt-2 font-headline text-[28px] leading-[34px] tracking-wide text-[#F2F1ED] uppercase">
             CREATE CHALLENGE
           </h1>
           <p className="mt-1 text-sm text-[#91918E]">

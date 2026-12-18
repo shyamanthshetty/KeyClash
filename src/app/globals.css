@@ -12,6 +12,7 @@
   --signal-orange: #ff5500;
   --correct-emerald: #2ee59d;
   --error-crimson: #ff3b30;
+  --warm-stone: #e9e6df;
 }
 
 @theme inline {
@@ -19,7 +20,8 @@
   --color-foreground: var(--on-surface);
   --font-sans: var(--font-commissioner), system-ui, sans-serif;
   --font-mono: var(--font-spline-mono), ui-monospace, monospace;
-  --font-display: var(--font-voltaire), system-ui, sans-serif;
+  --font-display: var(--font-spline-mono), ui-monospace, monospace;
+  --font-headline: var(--font-voltaire), system-ui, sans-serif;
 }
 
 body {

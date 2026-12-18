@@ -51,13 +51,13 @@ async function AdminDashboardContent() {
     <>
       <AdminHeader email={admin.email} role={admin.role} activeNav="challenges" />
 
-      <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 px-6 py-10">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 py-10 sm:px-8">
         <div className="flex items-center justify-between border-b border-[#2E302C] pb-4">
           <div>
             <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase tabular-nums">
-              CONTROL CENTER · {rows.length} CHALLENGE{rows.length === 1 ? "" : "S"}
+              CONTROL CENTER // {rows.length} CHALLENGE{rows.length === 1 ? "" : "S"}
             </div>
-            <h1 className="mt-1 font-display text-3xl tracking-wide text-[#F2F1ED]">
+            <h1 className="mt-1 font-headline text-[28px] leading-[34px] tracking-wide text-[#F2F1ED] uppercase">
               CHALLENGES
             </h1>
           </div>

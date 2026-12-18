@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signOut } from "@/auth";
+import { KeyClashLogoMark } from "@/components/ui/KeyClashLogoMark";
 
 interface AdminHeaderProps {
   email: string;
@@ -14,50 +15,48 @@ export function AdminHeader({ email, role, activeNav }: AdminHeaderProps) {
   }
 
   return (
-    <header className="border-b border-[#2E302C] bg-[#1E201D]">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-3.5">
+    <header className="border-b border-[#2E302C] bg-[#191A18]">
+      <div className="mx-auto flex min-h-16 w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-2 sm:px-8">
         <div className="flex items-center gap-4">
           <Link href="/admin" className="flex items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#464744] bg-[#222420] font-mono text-sm font-bold text-[#FF5500]">
-              K
-            </span>
-            <span className="font-display text-lg tracking-wider text-[#F2F1ED]">
+            <KeyClashLogoMark />
+            <span className="font-headline text-[22px] tracking-wide text-[#F2F1ED] uppercase">
               KEYCLASH
             </span>
           </Link>
-          <span className="rounded border border-[#2E302C] bg-[#222420] px-2 py-0.5 font-mono text-[10px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-            ADMIN · {role}
+          <span className="hidden h-4 w-px bg-[#2E302C] sm:inline-block" />
+          <span className="hidden font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase sm:inline">
+            ADMIN CONSOLE
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/admin"
-            className={`rounded border px-3 py-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] uppercase transition-colors duration-80 ${
+            className={`rounded border px-3 py-1.5 font-mono text-[11px] font-semibold tracking-[0.1em] uppercase transition-colors duration-80 ${
               activeNav === "challenges"
-                ? "border-[#FF5500] text-[#FF5500]"
-                : "border-[#2E302C] bg-[#222420] text-[#91918E] hover:text-[#F2F1ED]"
+                ? "border-[#464744] bg-[#222420] text-[#F2F1ED]"
+                : "border-[#2E302C] bg-[#191A18] text-[#91918E] hover:border-[#464744] hover:text-[#F2F1ED]"
             }`}
           >
             CHALLENGES
           </Link>
           <Link
             href="/admin/challenges/new"
-            className={`rounded px-3.5 py-1.5 font-mono text-[11px] font-bold tracking-[0.08em] uppercase transition-colors duration-80 ${
-              activeNav === "new"
-                ? "bg-[#FF5500] text-[#191A18]"
-                : "bg-[#FF5500] text-[#191A18] hover:bg-[#ff6a1f]"
-            }`}
+            className="rounded border border-[#FF5500] bg-[#FF5500] px-3.5 py-1.5 font-mono text-[11px] font-bold tracking-[0.1em] text-[#191A18] uppercase transition-colors duration-80 hover:border-[#E9E6DF] hover:bg-[#E9E6DF]"
           >
             + NEW CHALLENGE
           </Link>
-          <span className="hidden px-2 font-mono text-[11px] text-[#91918E] sm:inline">
-            {email}
-          </span>
+          <div className="hidden items-center gap-2 rounded border border-[#2E302C] bg-[#1E201D] px-3 py-1 md:flex">
+            <span className="font-mono text-[11px] text-[#F2F1ED]">{email}</span>
+            <span className="rounded-xs border border-[#464744] bg-[#222420] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.08em] text-[#FF5500] uppercase">
+              {role}
+            </span>
+          </div>
           <form action={handleSignOut}>
             <button
               type="submit"
-              className="rounded border border-[#2E302C] bg-[#222420] px-3 py-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-[#91918E] uppercase transition-colors duration-80 hover:border-[#FF3B30] hover:text-[#FF3B30]"
+              className="rounded border border-[#2E302C] bg-[#222420] px-3 py-1.5 font-mono text-[11px] font-semibold tracking-[0.1em] text-[#F2F1ED] uppercase transition-colors duration-80 hover:border-[#FF3B30] hover:text-[#FF3B30]"
             >
               SIGN OUT
             </button>

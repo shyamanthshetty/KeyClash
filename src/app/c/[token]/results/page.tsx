@@ -29,7 +29,9 @@ async function ResultsContent({ params, searchParams }: ResultsPageProps) {
     return (
       <div className="flex flex-1 items-center justify-center px-6 py-12">
         <div className="w-full max-w-lg rounded border border-[#2E302C] bg-[#1E201D] p-8 text-center">
-          <h1 className="font-display text-2xl text-[#F2F1ED]">INVALID INVITE LINK</h1>
+          <h1 className="font-headline text-2xl text-[#F2F1ED] uppercase">
+            INVALID INVITE LINK
+          </h1>
           <p className="mt-2 text-sm text-[#91918E]">
             This challenge link could not be found.
           </p>
@@ -81,6 +83,9 @@ async function ResultsContent({ params, searchParams }: ResultsPageProps) {
   const formatLabel =
     invitee.mode === "time" ? `${invitee.amount}S` : `${invitee.amount} WORDS`;
 
+  // Chronological order for Best-of-N comparison cards
+  const chronologicalAttempts = [...attemptRows].reverse();
+
   return (
     <>
       <ContestantHeader
@@ -91,93 +96,167 @@ async function ResultsContent({ params, searchParams }: ResultsPageProps) {
         activeTab="results"
       />
 
-      <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-8 px-6 py-10">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2E302C] pb-6">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-10 sm:px-8">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2E302C] pb-5">
           <div>
-            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-              {invitee.displayName} · {formatLabel}
+            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#2EE59D] uppercase">
+              {invitee.displayName} {"//"} {formatLabel}
             </div>
-            <h1 className="mt-1 font-display text-3xl tracking-wide text-[#F2F1ED]">
-              RUN TELEMETRY
+            <h1 className="mt-1 font-headline text-[28px] leading-[34px] tracking-wide text-[#F2F1ED] uppercase">
+              SESSION TELEMETRY SUMMARY
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             {canRetry && (
-              <Link
+              <a
                 href={`/c/${token}`}
-                className="rounded bg-[#FF5500] px-4 py-2 font-mono text-xs font-bold tracking-[0.1em] text-[#191A18] uppercase transition-colors duration-80 hover:bg-[#ff6a1f]"
+                className="rounded border border-[#FF5500] bg-[#FF5500] px-4 py-2 font-mono text-[11px] font-bold tracking-[0.1em] text-[#191A18] uppercase transition-colors duration-80 hover:border-[#E9E6DF] hover:bg-[#E9E6DF]"
               >
                 RETRY ATTEMPT ({attemptsRemaining} LEFT)
-              </Link>
+              </a>
             )}
             <Link
               href={`/c/${token}/leaderboard`}
-              className="rounded border border-[#2E302C] bg-[#222420] px-4 py-2 font-mono text-xs font-semibold tracking-[0.08em] text-[#F2F1ED] uppercase transition-colors duration-80 hover:border-[#FF5500]"
+              className="rounded border border-[#2E302C] bg-[#222420] px-4 py-2 font-mono text-[11px] font-semibold tracking-[0.1em] text-[#F2F1ED] uppercase transition-colors duration-80 hover:border-[#464744] hover:bg-[#2A2C27]"
             >
               VIEW LEADERBOARD
             </Link>
           </div>
         </header>
 
-        <div className="grid border border-[#2E302C] bg-[#1E201D] sm:grid-cols-2">
-          <section className="border-b border-[#2E302C] p-6 sm:border-r sm:border-b-0">
-            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-              LATEST RUN
-            </div>
-            {currentRun ? (
-              <div className="mt-4 flex items-end justify-between gap-4">
-                <div>
-                  <div className="font-mono text-5xl font-bold text-[#FF5500] tabular-nums">
-                    {currentRun.wpm ?? 0}{" "}
-                    <span className="text-sm font-normal text-[#91918E]">WPM</span>
-                  </div>
-                  <div className="mt-1.5 font-mono text-sm text-[#F2F1ED] tabular-nums">
-                    {currentRun.accuracy ?? 0}% ACC · {currentRun.rawWpm ?? 0} RAW
-                  </div>
-                </div>
-                {currentRun.flagged ? (
-                  <span className="rounded border border-[#FF3B30]/40 bg-[#FF3B30]/10 px-2.5 py-1 font-mono text-[11px] text-[#FF3B30] uppercase">
-                    FLAGGED FOR REVIEW
-                  </span>
-                ) : (
-                  <span className="rounded border border-[#2EE59D]/40 bg-[#2EE59D]/10 px-2.5 py-1 font-mono text-[11px] text-[#2EE59D] uppercase">
-                    VERIFIED
-                  </span>
-                )}
-              </div>
-            ) : (
-              <p className="mt-4 text-sm text-[#91918E]">No completed runs yet.</p>
-            )}
-          </section>
+        {/* Primary 3-Column Tabular Readout */}
+        <section className="grid grid-cols-1 divide-y divide-[#2E302C] rounded border border-[#2E302C] bg-[#1E201D] md:grid-cols-3 md:divide-x md:divide-y-0">
+          <div className="flex flex-col gap-2 p-7">
+            <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+              LATEST NET WPM
+            </span>
+            <span className="font-display text-[44px] leading-none font-bold text-[#FF5500] tabular-nums sm:text-[56px]">
+              {currentRun?.wpm ?? "—"}
+            </span>
+            <span className="text-xs text-[#91918E]">
+              {currentRun
+                ? currentRun.flagged
+                  ? "Flagged for admin review"
+                  : "Verified keystroke replay"
+                : "No completed runs yet"}
+            </span>
+          </div>
 
-          <section className="p-6">
-            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-              BEST ELIGIBLE RUN (LEADERBOARD)
-            </div>
-            {bestUnflagged ? (
-              <div className="mt-4">
-                <div className="font-mono text-5xl font-bold text-[#2EE59D] tabular-nums">
-                  {bestUnflagged.wpm ?? 0}{" "}
-                  <span className="text-sm font-normal text-[#91918E]">WPM</span>
-                </div>
-                <div className="mt-1.5 font-mono text-sm text-[#F2F1ED] tabular-nums">
-                  {bestUnflagged.accuracy ?? 0}% ACC · {attemptsRemaining} ATTEMPT
-                  {attemptsRemaining === 1 ? "" : "S"} LEFT
-                </div>
-              </div>
-            ) : (
-              <p className="mt-4 text-sm text-[#91918E]">
-                No unflagged completed runs yet. ({attemptsRemaining} left)
-              </p>
-            )}
-          </section>
-        </div>
+          <div className="flex flex-col gap-2 p-7">
+            <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+              ACCURACY
+            </span>
+            <span className="font-display text-[44px] leading-none font-bold text-[#2EE59D] tabular-nums sm:text-[56px]">
+              {currentRun?.accuracy !== null && currentRun?.accuracy !== undefined
+                ? `${currentRun.accuracy}%`
+                : "—"}
+            </span>
+            <span className="text-xs text-[#91918E]">
+              Best eligible: {bestUnflagged ? `${bestUnflagged.wpm} WPM` : "None yet"}
+            </span>
+          </div>
 
-        <section className="overflow-hidden border border-[#2E302C] bg-[#1E201D]">
+          <div className="flex flex-col gap-2 p-7">
+            <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+              RAW WPM
+            </span>
+            <span className="font-display text-[44px] leading-none font-bold text-[#F2F1ED] tabular-nums sm:text-[56px]">
+              {currentRun?.rawWpm ?? "—"}
+            </span>
+            <span className="font-mono text-xs text-[#91918E] tabular-nums">
+              {attemptsRemaining} OF {invitee.maxAttempts} ATTEMPTS REMAINING
+            </span>
+          </div>
+        </section>
+
+        {/* Best-of-N Comparison Cards */}
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+              BEST-OF-{invitee.maxAttempts} COMPARISON
+            </h2>
+            <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase tabular-nums">
+              {attemptRows.length} RECORDED
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {Array.from({ length: invitee.maxAttempts }).map((_, i) => {
+              const attempt = chronologicalAttempts[i];
+              const isBest = Boolean(attempt && bestUnflagged?.id === attempt.id);
+              const label = `ATTEMPT ${String(i + 1).padStart(2, "0")}`;
+
+              if (!attempt) {
+                return (
+                  <article
+                    key={label}
+                    className="flex flex-col justify-between gap-4 rounded border border-dashed border-[#2E302C] bg-[#191A18] p-5"
+                  >
+                    <header className="flex items-center justify-between border-b border-[#2E302C] pb-2">
+                      <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+                        {label}
+                      </span>
+                      <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[#91918E] uppercase">
+                        AVAILABLE
+                      </span>
+                    </header>
+                    <div className="font-mono text-sm text-[#91918E]">—</div>
+                  </article>
+                );
+              }
+
+              return (
+                <article
+                  key={attempt.id}
+                  className={`flex flex-col justify-between gap-4 rounded border p-5 ${
+                    isBest
+                      ? "border-[#FF5500] bg-[#222420]"
+                      : "border-[#2E302C] bg-[#1E201D]"
+                  }`}
+                >
+                  <header className="flex items-center justify-between border-b border-[#2E302C] pb-2">
+                    <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#F2F1ED] uppercase">
+                      {label}
+                    </span>
+                    {isBest ? (
+                      <span className="rounded-xs bg-[#FF5500] px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.08em] text-[#191A18] uppercase">
+                        BEST RUN
+                      </span>
+                    ) : attempt.status !== "completed" ? (
+                      <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[#91918E] uppercase">
+                        INCOMPLETE
+                      </span>
+                    ) : attempt.flagged ? (
+                      <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[#FF3B30] uppercase">
+                        FLAGGED
+                      </span>
+                    ) : (
+                      <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[#91918E] uppercase">
+                        RECORDED
+                      </span>
+                    )}
+                  </header>
+
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-mono text-2xl font-bold text-[#F2F1ED] tabular-nums">
+                      {attempt.wpm !== null ? `${attempt.wpm} WPM` : "—"}
+                    </span>
+                    <span className="font-mono text-xs text-[#2EE59D] tabular-nums">
+                      {attempt.accuracy !== null ? `${attempt.accuracy}%` : "—"}
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Attempt History Table */}
+        <section className="overflow-hidden rounded border border-[#2E302C] bg-[#1E201D]">
           <div className="border-b border-[#2E302C] px-6 py-4">
             <h2 className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase tabular-nums">
-              ATTEMPT HISTORY ({attemptRows.length} / {invitee.maxAttempts})
+              ATTEMPT LOG ({attemptRows.length} / {invitee.maxAttempts})
             </h2>
           </div>
 
@@ -208,15 +287,15 @@ async function ResultsContent({ params, searchParams }: ResultsPageProps) {
                       </td>
                       <td className="px-6 py-3.5 font-mono text-[11px] uppercase">
                         {row.status !== "completed" ? (
-                          <span className="rounded border border-[#2E302C] bg-[#222420] px-2 py-0.5 text-[#91918E]">
+                          <span className="rounded-xs border border-[#2E302C] bg-[#222420] px-2 py-0.5 text-[#91918E]">
                             INCOMPLETE
                           </span>
                         ) : row.flagged ? (
-                          <span className="rounded border border-[#FF3B30]/40 bg-[#FF3B30]/10 px-2 py-0.5 text-[#FF3B30]">
+                          <span className="rounded-xs border border-[#FF3B30]/40 bg-[#FF3B30]/10 px-2 py-0.5 text-[#FF3B30]">
                             FLAGGED
                           </span>
                         ) : (
-                          <span className="rounded border border-[#2EE59D]/40 bg-[#2EE59D]/10 px-2 py-0.5 text-[#2EE59D]">
+                          <span className="rounded-xs border border-[#2EE59D]/40 bg-[#2EE59D]/10 px-2 py-0.5 text-[#2EE59D]">
                             VERIFIED
                           </span>
                         )}

@@ -31,7 +31,7 @@ async function ChallengeLandingContent({ params }: ChallengeLandingProps) {
           <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#FF3B30] uppercase">
             ERR 404 · INVALID TOKEN
           </div>
-          <h1 className="mt-2 font-display text-2xl tracking-wide text-[#F2F1ED]">
+          <h1 className="mt-2 font-headline text-[28px] tracking-wide text-[#F2F1ED] uppercase">
             INVALID INVITE LINK
           </h1>
           <p className="mt-2 text-sm text-[#91918E]">
@@ -39,7 +39,7 @@ async function ChallengeLandingContent({ params }: ChallengeLandingProps) {
           </p>
           <Link
             href="/"
-            className="mt-6 inline-block rounded border border-[#2E302C] bg-[#222420] px-4 py-2 font-mono text-xs font-semibold tracking-[0.08em] text-[#F2F1ED] uppercase hover:border-[#FF5500]"
+            className="mt-6 inline-block rounded border border-[#2E302C] bg-[#222420] px-4 py-2 font-mono text-[11px] font-semibold tracking-[0.1em] text-[#F2F1ED] uppercase hover:border-[#FF5500]"
           >
             RETURN HOME
           </Link>
@@ -68,48 +68,79 @@ async function ChallengeLandingContent({ params }: ChallengeLandingProps) {
         activeTab="overview"
       />
 
-      <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center px-6 py-10">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-6 py-10 sm:px-8">
         <div className="w-full max-w-2xl rounded border border-[#2E302C] bg-[#1E201D] p-6 sm:p-8">
-          <div className="border-b border-[#2E302C] pb-5">
-            <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-              CHALLENGE BRIEFING
+          <div className="flex items-center justify-between border-b border-[#2E302C] pb-4">
+            <div>
+              <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#FF5500] uppercase">
+                CHALLENGE SPEC SHEET
+              </div>
+              <h1 className="mt-1 font-headline text-[28px] leading-[34px] tracking-wide text-[#F2F1ED] uppercase">
+                {invitee.title}
+              </h1>
             </div>
-            <h1 className="mt-1 font-display text-3xl tracking-wide text-[#F2F1ED]">
-              {invitee.title}
-            </h1>
+            <span
+              className={`font-mono text-[11px] font-semibold tracking-[0.1em] uppercase ${
+                canStart ? "text-[#2EE59D]" : "text-[#FF3B30]"
+              }`}
+            >
+              {canStart ? "OPEN" : "LOCKED"}
+            </span>
           </div>
 
-          <div className="my-6 grid grid-cols-3 border border-[#2E302C] bg-[#222420]">
-            <div className="border-r border-[#2E302C] p-4">
-              <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-                FORMAT
-              </div>
-              <div className="mt-1 font-mono text-lg font-bold text-[#F2F1ED] tabular-nums">
-                {formatLabel}
-              </div>
+          <dl className="my-6 flex flex-col divide-y divide-[#2E302C] border-y border-[#2E302C]">
+            <div className="flex items-center justify-between gap-4 py-3">
+              <dt className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+                MODE
+              </dt>
+              <dd className="font-mono text-xs font-medium text-[#F2F1ED] uppercase tabular-nums">
+                {formatLabel} {"//"} BEST OF {invitee.maxAttempts}
+              </dd>
             </div>
-
-            <div className="border-r border-[#2E302C] p-4">
-              <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-                ATTEMPTS LEFT
-              </div>
-              <div className="mt-1 font-mono text-lg font-bold text-[#FF5500] tabular-nums">
-                {attemptsRemaining} / {invitee.maxAttempts}
-              </div>
-            </div>
-
-            <div className="p-4">
-              <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+            <div className="flex items-center justify-between gap-4 py-3">
+              <dt className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
                 DEADLINE
-              </div>
-              <div className="mt-1 font-mono text-xs font-medium text-[#F2F1ED] tabular-nums">
+              </dt>
+              <dd className="font-mono text-xs font-medium text-[#F2F1ED] tabular-nums">
                 {invitee.deadline.toLocaleString("en-US", {
-                  dateStyle: "short",
+                  dateStyle: "medium",
                   timeStyle: "short",
                 })}
-              </div>
+              </dd>
             </div>
-          </div>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <dt className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+                ATTEMPTS LEFT
+              </dt>
+              <dd className="flex items-center gap-3">
+                <span className="flex items-center gap-1" aria-hidden="true">
+                  {Array.from({ length: invitee.maxAttempts }).map((_, i) => {
+                    const used = i < invitee.attemptsUsed;
+                    return (
+                      <span
+                        key={i}
+                        className={`h-1.5 w-3 rounded-xs ${
+                          used ? "bg-[#91918E]" : "bg-[#FF5500]"
+                        }`}
+                      />
+                    );
+                  })}
+                </span>
+                <span className="font-mono text-xs font-bold text-[#F2F1ED] tabular-nums">
+                  {String(attemptsRemaining).padStart(2, "0")} OF{" "}
+                  {String(invitee.maxAttempts).padStart(2, "0")}
+                </span>
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <dt className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+                CORPUS
+              </dt>
+              <dd className="font-mono text-xs font-medium text-[#F2F1ED]">
+                ENGLISH COMMON {"//"} SEEDED
+              </dd>
+            </div>
+          </dl>
 
           <InviteeLandingClient
             token={token}

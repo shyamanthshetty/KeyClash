@@ -110,69 +110,87 @@ async function ChallengeDetailContent({ params }: ChallengeDetailProps) {
     <>
       <AdminHeader email={admin.email} role={admin.role} activeNav="challenges" />
 
-      <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-8 px-6 py-10">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-10 sm:px-8">
         <div>
           <Link
             href="/admin"
-            className="font-mono text-[11px] font-semibold tracking-[0.08em] text-[#91918E] uppercase hover:text-[#F2F1ED]"
+            className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase hover:text-[#FF5500]"
           >
-            ← BACK TO CHALLENGES
+            ← CHALLENGES
           </Link>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-4 border-b border-[#2E302C] pb-5">
-            <div>
-              <h1 className="font-display text-3xl tracking-wide text-[#F2F1ED]">
+          <div className="mt-3 flex flex-wrap items-start justify-between gap-4 border-b border-[#2E302C] pb-5">
+            <div className="flex flex-col gap-2">
+              <h1 className="font-headline text-[28px] leading-[34px] tracking-wide text-[#F2F1ED] uppercase">
                 {challenge.title}
               </h1>
-              <p className="mt-1 font-mono text-xs text-[#91918E] uppercase tabular-nums">
-                {challenge.mode === "time"
-                  ? `${challenge.amount}S TIME`
-                  : `${challenge.amount} WORDS`}{" "}
-                · MAX {challenge.maxAttempts} ATTEMPTS · STATUS: {statusLabel} · SEED:{" "}
-                <code className="text-[#FF5500]">{challenge.seed}</code>
-              </p>
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.08em] uppercase tabular-nums">
+                <span
+                  className={`rounded-xs px-2 py-0.5 ${
+                    statusLabel === "ACTIVE"
+                      ? "bg-[#2EE59D] text-[#191A18]"
+                      : statusLabel === "EXPIRED"
+                        ? "bg-[#FF5500] text-[#191A18]"
+                        : "border border-[#2E302C] bg-[#222420] text-[#91918E]"
+                  }`}
+                >
+                  {statusLabel}
+                </span>
+                <span className="rounded-xs border border-[#2E302C] bg-[#222420] px-2 py-0.5 text-[#F2F1ED]">
+                  FORMAT:{" "}
+                  {challenge.mode === "time"
+                    ? `${challenge.amount}S`
+                    : `${challenge.amount} WORDS`}
+                </span>
+                <span className="rounded-xs border border-[#2E302C] bg-[#222420] px-2 py-0.5 text-[#F2F1ED]">
+                  MAX ATTEMPTS: {challenge.maxAttempts}
+                </span>
+                <span className="rounded-xs border border-[#464744] bg-[#222420] px-2 py-0.5 text-[#FF5500]">
+                  SEED: {challenge.seed}
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
         {/* 5-Cell Telemetry Strip */}
-        <div className="grid border border-[#2E302C] bg-[#1E201D] sm:grid-cols-5">
-          <div className="border-b border-[#2E302C] p-4 sm:border-r sm:border-b-0">
+        <div className="grid grid-cols-2 divide-y divide-[#2E302C] rounded border border-[#2E302C] bg-[#1E201D] md:grid-cols-5 md:divide-x md:divide-y-0">
+          <div className="flex flex-col gap-1 p-5">
             <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
               INVITED
             </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-[#F2F1ED] tabular-nums">
+            <div className="font-display text-3xl font-bold text-[#F2F1ED] tabular-nums sm:text-[40px] sm:leading-[48px]">
               {inviteeRows.length}
             </div>
           </div>
-          <div className="border-b border-[#2E302C] p-4 sm:border-r sm:border-b-0">
+          <div className="flex flex-col gap-1 p-5">
             <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
               STARTED RUNS
             </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-[#F2F1ED] tabular-nums">
+            <div className="font-display text-3xl font-bold text-[#F2F1ED] tabular-nums sm:text-[40px] sm:leading-[48px]">
               {attemptRows.length}
             </div>
           </div>
-          <div className="border-b border-[#2E302C] p-4 sm:border-r sm:border-b-0">
+          <div className="flex flex-col gap-1 p-5">
             <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-              COMPLETED
+              COMPLETED RUNS
             </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-[#F2F1ED] tabular-nums">
+            <div className="font-display text-3xl font-bold text-[#2EE59D] tabular-nums sm:text-[40px] sm:leading-[48px]">
               {completedCount}
             </div>
           </div>
-          <div className="border-b border-[#2E302C] p-4 sm:border-r sm:border-b-0">
+          <div className="flex flex-col gap-1 p-5">
             <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
-              AVG WPM
+              AVERAGE WPM
             </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-[#2EE59D] tabular-nums">
+            <div className="font-display text-3xl font-bold text-[#F2F1ED] tabular-nums sm:text-[40px] sm:leading-[48px]">
               {avgWpm}
             </div>
           </div>
-          <div className="p-4">
+          <div className="col-span-2 flex flex-col gap-1 p-5 md:col-span-1">
             <div className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
               TOP WPM
             </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-[#FF5500] tabular-nums">
+            <div className="font-display text-3xl font-bold text-[#FF5500] tabular-nums sm:text-[40px] sm:leading-[48px]">
               {topWpm}
             </div>
           </div>
