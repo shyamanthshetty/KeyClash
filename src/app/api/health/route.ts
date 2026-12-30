@@ -1,10 +1,10 @@
 import { sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { getHttpDb } from "@/lib/db";
 
 export async function GET() {
   try {
-    const db = getDb();
+    const db = getHttpDb();
     await db.execute(sql`SELECT 1`);
     return NextResponse.json({
       ok: true,

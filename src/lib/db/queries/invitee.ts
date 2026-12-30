@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { getDb } from "@/lib/db";
+import { getHttpDb } from "@/lib/db";
 import { challenges, invitees } from "@/lib/db/schema";
 
 export interface InviteeWithChallenge {
@@ -21,7 +21,7 @@ export interface InviteeWithChallenge {
 export async function getInviteeByToken(
   token: string
 ): Promise<InviteeWithChallenge | null> {
-  const db = getDb();
+  const db = getHttpDb();
   const [row] = await db
     .select({
       inviteeId: invitees.id,

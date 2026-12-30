@@ -3,7 +3,7 @@
 import crypto from "node:crypto";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { getHttpDb } from "@/lib/db";
 import { challenges } from "@/lib/db/schema";
 import { createChallengeSchema } from "@/lib/validators/challenge";
 
@@ -34,7 +34,7 @@ export async function createChallengeAction(
     };
   }
 
-  const db = getDb();
+  const db = getHttpDb();
   const seed = crypto.randomUUID();
 
   const [created] = await db

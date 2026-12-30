@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ContestantHeader } from "@/components/challenge/ContestantHeader";
 import { LoadingPanel } from "@/components/ui/LoadingPanel";
-import { getDb } from "@/lib/db";
+import { getHttpDb } from "@/lib/db";
 import { getInviteeByToken } from "@/lib/db/queries/invitee";
 import { attempts } from "@/lib/db/schema";
 
@@ -40,7 +40,7 @@ async function ResultsContent({ params, searchParams }: ResultsPageProps) {
     );
   }
 
-  const db = getDb();
+  const db = getHttpDb();
   const attemptRows = await db
     .select({
       id: attempts.id,

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { getDb } from "@/lib/db";
+import { getHttpDb } from "@/lib/db";
 
 export interface LeaderboardEntry {
   rank: number;
@@ -18,7 +18,7 @@ export interface LeaderboardEntry {
 export async function getChallengeLeaderboard(
   challengeId: string
 ): Promise<LeaderboardEntry[]> {
-  const db = getDb();
+  const db = getHttpDb();
 
   const result = await db.execute<{
     rank: number;

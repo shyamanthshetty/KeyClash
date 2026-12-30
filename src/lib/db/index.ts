@@ -1,25 +1,45 @@
-import { Pool } from "@neondatabase/serverless";
-import { drizzle, type NeonDatabase } from "drizzle-orm/neon-serverless";
+import { neon, Pool } from "@neondatabase/serverless";
+import { drizzle as drizzleHttp, type NeonHttpDatabase } from "drizzle-orm/neon-http";
+import {
+  drizzle as drizzlePool,
+  type NeonDatabase,
+} from "drizzle-orm/neon-serverless";
 import * as schema from "./schema";
 
 let pool: Pool | null = null;
-let dbInstance: NeonDatabase<typeof schema> | null = null;
+let poolDbInstance: NeonDatabase<typeof schema> | null = null;
+let httpDbInstance: NeonHttpDatabase<typeof schema> | null = null;
 
-/**
- * Lazily initializes and returns the Drizzle Neon database client.
- * Deferring initialization avoids build-time failures when DATABASE_URL is unset.
- */
-export function getDb(): NeonDatabase<typeof schema> {
+function getConnectionString(): string {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error("DATABASE_URL environment variable is not set");
   }
+  return connectionString;
+}
 
+/**
+ * Stateless HTTPS Drizzle client (neon-http).
+ * Preferred for reads and single-query writes—avoids WebSocket handshake latency.
+ */
+export function getHttpDb(): NeonHttpDatabase<typeof schema> {
+  if (!httpDbInstance) {
+    const sql = neon(getConnectionString());
+    httpDbInstance = drizzleHttp(sql, { schema });
+  }
+  return httpDbInstance;
+}
+
+/**
+ * WebSocket Pool Drizzle client (neon-serverless).
+ * Use for interactive db.transaction() flows such as atomic attempt allocation.
+ */
+export function getDb(): NeonDatabase<typeof schema> {
   if (!pool) {
-    pool = new Pool({ connectionString });
+    pool = new Pool({ connectionString: getConnectionString() });
   }
-  if (!dbInstance) {
-    dbInstance = drizzle(pool, { schema });
+  if (!poolDbInstance) {
+    poolDbInstance = drizzlePool(pool, { schema });
   }
-  return dbInstance;
+  return poolDbInstance;
 }

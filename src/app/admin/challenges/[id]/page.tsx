@@ -8,7 +8,7 @@ import { ChallengeControls } from "@/components/admin/ChallengeControls";
 import { InviteeManager } from "@/components/admin/InviteeManager";
 import { LoadingPanel } from "@/components/ui/LoadingPanel";
 import { requireAdminOrRedirect } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { getHttpDb } from "@/lib/db";
 import { getChallengeLeaderboard } from "@/lib/db/queries/leaderboard";
 import { attempts, auditLogs, challenges, invitees } from "@/lib/db/schema";
 
@@ -31,7 +31,7 @@ async function ChallengeDetailContent({ params }: ChallengeDetailProps) {
     notFound();
   }
 
-  const db = getDb();
+  const db = getHttpDb();
   const [challenge] = await db
     .select()
     .from(challenges)

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { LoadingPanel } from "@/components/ui/LoadingPanel";
 import { requireAdminOrRedirect } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { getHttpDb } from "@/lib/db";
 import { challenges, invitees } from "@/lib/db/schema";
 
 function getDisplayStatus(status: "active" | "closed", deadline: Date) {
@@ -28,7 +28,7 @@ function getDisplayStatus(status: "active" | "closed", deadline: Date) {
 
 async function AdminDashboardContent() {
   const admin = await requireAdminOrRedirect();
-  const db = getDb();
+  const db = getHttpDb();
 
   const rows = await db
     .select({

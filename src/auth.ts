@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
-import { getDb } from "@/lib/db";
+import { getHttpDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 
 const credentialsSchema = z.object({
@@ -30,7 +30,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!parsed.success) return null;
 
         const email = parsed.data.email.trim().toLowerCase();
-        const db = getDb();
+        const db = getHttpDb();
 
         const [user] = await db
           .select()
