@@ -1,10 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, lte, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getDb } from "@/lib/db";
+import { getHttpDb } from "@/lib/db";
 import { attempts, challenges, invitees } from "@/lib/db/schema";
 import { score, type FlagReason } from "@/lib/scoring";
-import { generateChallengeWords } from "@/lib/words";
+import { generateChallengeWords, getAttemptSeed } from "@/lib/words";
 
 const finishAttemptSchema = z.object({
   token: z.string().min(1),
@@ -36,11 +36,12 @@ export async function POST(request: Request) {
   }
 
   const { token, attemptId, keystrokes } = parsed.data;
-  const db = getDb();
+  const db = getHttpDb();
 
   const [row] = await db
     .select({
       attemptId: attempts.id,
+      inviteeId: attempts.inviteeId,
       status: attempts.status,
       startedAt: attempts.startedAt,
       seed: challenges.seed,
@@ -66,7 +67,21 @@ export async function POST(request: Request) {
     );
   }
 
-  const expectedWords = generateChallengeWords(row.seed, row.mode, row.amount);
+  const [ordinal] = await db
+    .select({ count: sql<number>`cast(count(*) as int)` })
+    .from(attempts)
+    .where(
+      and(
+        eq(attempts.inviteeId, row.inviteeId),
+        lte(attempts.startedAt, row.startedAt)
+      )
+    );
+  const attemptOrdinal = Math.max(1, ordinal?.count ?? row.attemptsUsed);
+  const expectedWords = generateChallengeWords(
+    getAttemptSeed(row.seed, attemptOrdinal),
+    row.mode,
+    row.amount
+  );
   const scored = score(expectedWords, keystrokes, {
     mode: row.mode,
     amount: row.amount,

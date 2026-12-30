@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { KeystrokeEvent } from "@/lib/db/schema";
 import { score } from "@/lib/scoring";
-import { generateChallengeWords, generateWords } from "@/lib/words";
+import { generateChallengeWords, generateWords, getAttemptSeed } from "@/lib/words";
 
 function buildHumanKeystrokes(
   words: string[],
@@ -42,6 +42,15 @@ describe("generateWords", () => {
   it("generates exact count in words mode and generous buffer in time mode", () => {
     expect(generateChallengeWords("s1", "words", 25)).toHaveLength(25);
     expect(generateChallengeWords("s1", "time", 60).length).toBeGreaterThanOrEqual(250);
+  });
+
+  it("derives distinct per-attempt seeds that stay identical across contestants", () => {
+    const a1 = generateWords(getAttemptSeed("challenge-seed", 1), 20);
+    const a2 = generateWords(getAttemptSeed("challenge-seed", 2), 20);
+    const b1 = generateWords(getAttemptSeed("challenge-seed", 1), 20);
+
+    expect(a1).toEqual(b1);
+    expect(a1).not.toEqual(a2);
   });
 });
 

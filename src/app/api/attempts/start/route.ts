@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { attempts, challenges, invitees } from "@/lib/db/schema";
+import { getAttemptSeed } from "@/lib/words";
 
 const startAttemptSchema = z.object({
   token: z.string().min(1),
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
     return {
       ok: true as const,
       attemptId: attempt.id,
-      seed: row.seed,
+      seed: getAttemptSeed(row.seed, updated[0].attemptsUsed),
       mode: row.mode,
       amount: row.amount,
       attemptsUsed: updated[0].attemptsUsed,

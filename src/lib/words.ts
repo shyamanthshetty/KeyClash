@@ -31,6 +31,18 @@ export const ENGLISH_WORDS = [
 ] as const;
 
 /**
+ * Derives a deterministic seed for a specific attempt number within a challenge.
+ * Each attempt gets a different word sequence for the same invitee, while every
+ * contestant gets the exact same sequence on their Nth attempt.
+ */
+export function getAttemptSeed(
+  challengeSeed: string,
+  attemptNumber: number
+): string {
+  return `${challengeSeed}:attempt:${attemptNumber}`;
+}
+
+/**
  * Deterministically generates `count` words from a given seed using seedrandom.
  */
 export function generateWords(seed: string, count: number): string[] {

@@ -1,10 +1,11 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, lte, sql } from "drizzle-orm";
 import Link from "next/link";
 import { Suspense } from "react";
 import { InviteeTestClient } from "@/components/challenge/InviteeTestClient";
 import { LoadingPanel } from "@/components/ui/LoadingPanel";
-import { getDb } from "@/lib/db";
+import { getHttpDb } from "@/lib/db";
 import { attempts, challenges, invitees } from "@/lib/db/schema";
+import { getAttemptSeed } from "@/lib/words";
 
 interface InviteeTestPageProps {
   params: Promise<{ token: string }>;
@@ -35,10 +36,12 @@ async function InviteeTestContent({ params, searchParams }: InviteeTestPageProps
     );
   }
 
-  const db = getDb();
+  const db = getHttpDb();
   const [row] = await db
     .select({
       attemptId: attempts.id,
+      inviteeId: attempts.inviteeId,
+      startedAt: attempts.startedAt,
       attemptStatus: attempts.status,
       displayName: invitees.displayName,
       attemptsUsed: invitees.attemptsUsed,
@@ -71,6 +74,18 @@ async function InviteeTestContent({ params, searchParams }: InviteeTestPageProps
     );
   }
 
+  const [ordinal] = await db
+    .select({ count: sql<number>`cast(count(*) as int)` })
+    .from(attempts)
+    .where(
+      and(
+        eq(attempts.inviteeId, row.inviteeId),
+        lte(attempts.startedAt, row.startedAt)
+      )
+    );
+  const attemptOrdinal = Math.max(1, ordinal?.count ?? row.attemptsUsed);
+  const attemptSeed = getAttemptSeed(row.seed, attemptOrdinal);
+
   return (
     <div className="flex w-full max-w-[1500px] flex-col gap-6 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2E302C] pb-4">
@@ -92,7 +107,7 @@ async function InviteeTestContent({ params, searchParams }: InviteeTestPageProps
       <InviteeTestClient
         token={token}
         attemptId={row.attemptId}
-        seed={row.seed}
+        seed={attemptSeed}
         mode={row.mode}
         amount={row.amount}
         attemptNumber={row.attemptsUsed}
