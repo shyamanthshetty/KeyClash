@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { auth } from "@/auth";
 
 export interface AdminSessionUser {
@@ -37,6 +38,7 @@ export async function requireAdmin(): Promise<AdminSessionUser> {
  * Verifies admin session for Server Component pages, redirecting to /admin/login if missing.
  */
 export async function requireAdminOrRedirect(): Promise<AdminSessionUser> {
+  await connection();
   const session = await auth();
   const user = session?.user;
 

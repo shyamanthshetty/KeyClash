@@ -13,6 +13,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
+import gsap from "gsap";
 import type { KeystrokeEvent } from "@/lib/db/schema";
 import { score, type ScoreResult } from "@/lib/scoring";
 import { generateChallengeWords } from "@/lib/words";
@@ -156,7 +157,19 @@ export function TypingTest({
   const wordsWrapperRef = useRef<HTMLDivElement>(null);
   const activeWordRef = useRef<HTMLSpanElement>(null);
   const caretElRef = useRef<HTMLSpanElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotionRef = useRef(false);
+  const caretMotionRef = useRef({
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    targetX: 0,
+    targetY: 0,
+    initialized: false,
+  });
   const tabTimerRef = useRef<number | null>(null);
+  const blurTimerRef = useRef<number | null>(null);
 
   const finishTest = useCallback(
     (finalKeystrokes: KeystrokeEvent[]) => {
@@ -211,6 +224,9 @@ export function TypingTest({
     keystrokesRef.current = [];
     typedWordsRef.current = empty;
     currentWordIndexRef.current = 0;
+    caretMotionRef.current.initialized = false;
+    caretMotionRef.current.vx = 0;
+    caretMotionRef.current.vy = 0;
     completedRef.current = false;
     totalPressesRef.current = 0;
     correctPressesRef.current = 0;
@@ -262,14 +278,176 @@ export function TypingTest({
     };
   }, [allowRestart, resetTest]);
 
-  // Focus typing area on mount
+  // Focus typing area on mount and clean up blur timer
   useEffect(() => {
     containerRef.current?.focus();
+    return () => {
+      if (blurTimerRef.current) {
+        window.clearTimeout(blurTimerRef.current);
+      }
+    };
   }, []);
 
-  // Scroll active word and measure [data-caret="true"] directly so caret never snaps back
+  // Track OS reduced-motion preference
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    prefersReducedMotionRef.current = mq.matches;
+    const onChange = (e: MediaQueryListEvent) => {
+      prefersReducedMotionRef.current = e.matches;
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  // Continuous critically-damped spring via GSAP ticker so fast typing glides without stopping at each letter
+  useLayoutEffect(() => {
+    const caret = caretElRef.current;
+    const wrapper = wordsWrapperRef.current;
+    const motion = caretMotionRef.current;
+    if (!caret || finished) {
+      motion.initialized = false;
+      motion.vx = 0;
+      motion.vy = 0;
+      return;
+    }
+
+    const setX = gsap.quickSetter(caret, "x", "px");
+    const setY = gsap.quickSetter(caret, "y", "px");
+    const omega = 26;
+
+    const stepAxis = (pos: number, vel: number, target: number, dt: number) => {
+      const diff = pos - target;
+      const decay = Math.exp(-omega * dt);
+      const term = vel + omega * diff;
+      const nextPos = target + (diff + term * dt) * decay;
+      const nextVel = (vel - omega * term * dt) * decay;
+      return [nextPos, nextVel] as const;
+    };
+
+    const tick = (_time: number, deltaMs: number) => {
+      if (!motion.initialized) return;
+      if (prefersReducedMotionRef.current) {
+        if (motion.x !== motion.targetX || motion.y !== motion.targetY) {
+          motion.x = motion.targetX;
+          motion.y = motion.targetY;
+          motion.vx = 0;
+          motion.vy = 0;
+          setX(motion.x);
+          setY(motion.y);
+        }
+        return;
+      }
+
+      const dt = Math.min(deltaMs / 1000, 0.05);
+      if (dt <= 0) return;
+
+      const settledX =
+        Math.abs(motion.x - motion.targetX) < 0.05 && Math.abs(motion.vx) < 0.5;
+      const settledY =
+        Math.abs(motion.y - motion.targetY) < 0.05 && Math.abs(motion.vy) < 0.5;
+
+      if (settledX && settledY) {
+        if (motion.x !== motion.targetX || motion.y !== motion.targetY) {
+          motion.x = motion.targetX;
+          motion.y = motion.targetY;
+          motion.vx = 0;
+          motion.vy = 0;
+          setX(motion.x);
+          setY(motion.y);
+        }
+        return;
+      }
+
+      const [nx, nvx] = stepAxis(motion.x, motion.vx, motion.targetX, dt);
+      const [ny, nvy] = stepAxis(motion.y, motion.vy, motion.targetY, dt);
+      motion.x = nx;
+      motion.vx = nvx;
+      motion.y = ny;
+      motion.vy = nvy;
+      setX(nx);
+      setY(ny);
+    };
+
+    const snapToCurrentTarget = () => {
+      if (!wrapper) return;
+      const target = wrapper.querySelector<HTMLElement>('[data-caret="true"]');
+      if (!target) return;
+      const wrapperRect = wrapper.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const x = targetRect.left - wrapperRect.left;
+      const y = targetRect.top - wrapperRect.top + 8;
+      const height = Math.max(26, targetRect.height - 16);
+      motion.x = x;
+      motion.y = y;
+      motion.targetX = x;
+      motion.targetY = y;
+      motion.vx = 0;
+      motion.vy = 0;
+      motion.initialized = true;
+      gsap.set(caret, { x, y, height });
+    };
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (wrapper && typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => {
+        snapToCurrentTarget();
+      });
+      resizeObserver.observe(wrapper);
+    }
+
+    gsap.ticker.add(tick);
+    return () => {
+      gsap.ticker.remove(tick);
+      resizeObserver?.disconnect();
+      gsap.killTweensOf(caret);
+      motion.initialized = false;
+      motion.vx = 0;
+      motion.vy = 0;
+    };
+  }, [finished]);
+
+  // Idle caret blink before typing begins
+  useEffect(() => {
+    const caret = caretElRef.current;
+    if (!caret || finished) return;
+
+    if (!started && focused && !prefersReducedMotionRef.current) {
+      const tween = gsap.to(caret, {
+        opacity: 0.25,
+        duration: 0.55,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      });
+      return () => {
+        tween.kill();
+        gsap.set(caret, { opacity: 1 });
+      };
+    }
+
+    gsap.set(caret, { opacity: 1 });
+  }, [started, finished, focused]);
+
+  // Animate results card entrance on completion
+  useLayoutEffect(() => {
+    if (!finished || hideResultSummary || !resultsRef.current) return;
+    if (prefersReducedMotionRef.current) return;
+
+    const tween = gsap.fromTo(
+      resultsRef.current,
+      { opacity: 0, y: 12 },
+      { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [finished, hideResultSummary]);
+
+  // Scroll active word and animate caret to [data-caret="true"] via GSAP
   const currentTypedWord = typedWords[currentWordIndex] ?? "";
   useLayoutEffect(() => {
+    if (finished) return;
+
     activeWordRef.current?.scrollIntoView({
       block: "nearest",
       behavior: "auto",
@@ -288,8 +466,27 @@ export function TypingTest({
     const y = targetRect.top - wrapperRect.top + 8;
     const height = Math.max(26, targetRect.height - 16);
 
-    caret.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-    caret.style.height = `${height.toFixed(1)}px`;
+    const motion = caretMotionRef.current;
+    motion.targetX = x;
+    motion.targetY = y;
+
+    if (!motion.initialized || prefersReducedMotionRef.current) {
+      motion.x = x;
+      motion.y = y;
+      motion.vx = 0;
+      motion.vy = 0;
+      motion.initialized = true;
+      gsap.set(caret, { x, y, height });
+    } else {
+      // On line wrap, snap X to the new line start so the caret drops down cleanly instead of sweeping diagonally
+      if (Math.abs(y - motion.y) > 20) {
+        motion.x = x;
+        motion.vx = 0;
+        gsap.set(caret, { x, height });
+      } else {
+        gsap.set(caret, { height });
+      }
+    }
   }, [currentWordIndex, currentTypedWord, finished]);
 
   // Timer + background telemetry sampling (no live WPM distraction)
@@ -464,6 +661,19 @@ export function TypingTest({
       ];
       keyErrorCountsRef.current[errKey] =
         (keyErrorCountsRef.current[errKey] ?? 0) + 1;
+
+      if (caretElRef.current && !prefersReducedMotionRef.current) {
+        gsap.fromTo(
+          caretElRef.current,
+          { backgroundColor: "#FF3B30" },
+          {
+            backgroundColor: "#FF5500",
+            duration: 0.25,
+            ease: "power2.out",
+            overwrite: "auto",
+          }
+        );
+      }
     }
 
     const nextTyped = currentTyped + key;
@@ -492,7 +702,7 @@ export function TypingTest({
       return null;
     }
     return (
-      <div className="flex flex-col gap-6">
+      <div ref={resultsRef} className="flex flex-col gap-6">
         <div className="flex flex-col justify-between gap-6 rounded border border-[#2E302C] bg-[#1E201D] p-7 sm:p-9">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2E302C] pb-5">
             <div>
@@ -623,8 +833,21 @@ export function TypingTest({
         role="textbox"
         aria-label="Typing test area"
         onKeyDown={handleKeyDown}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onFocus={() => {
+          if (blurTimerRef.current) {
+            window.clearTimeout(blurTimerRef.current);
+            blurTimerRef.current = null;
+          }
+          setFocused(true);
+        }}
+        onBlur={() => {
+          if (blurTimerRef.current) {
+            window.clearTimeout(blurTimerRef.current);
+          }
+          blurTimerRef.current = window.setTimeout(() => {
+            setFocused(false);
+          }, 150);
+        }}
         onPaste={preventClipboardOrDrop}
         onCopy={preventClipboardOrDrop}
         onCut={preventClipboardOrDrop}
@@ -642,18 +865,13 @@ export function TypingTest({
         )}
 
         <div ref={wordsWrapperRef} className="relative flex flex-wrap gap-x-3.5 gap-y-0">
-          {/* Smooth gliding caret */}
+          {/* Smooth GSAP-animated caret */}
           {!finished && (
             <span
               ref={caretElRef}
               aria-hidden="true"
-              style={{
-                transform: "translate3d(0px, 8px, 0)",
-                height: "36px",
-              }}
-              className={`pointer-events-none absolute top-0 left-0 w-[2.5px] rounded-xs bg-[#FF5500] transition-transform duration-100 ease-out will-change-transform ${
-                !started ? "animate-pulse" : ""
-              }`}
+              style={{ height: "36px" }}
+              className="pointer-events-none absolute top-0 left-0 w-[2.5px] rounded-xs bg-[#FF5500] will-change-transform"
             />
           )}
 
