@@ -60,6 +60,7 @@ describe("score", () => {
     expect(result.wpm).toBe(0);
     expect(result.rawWpm).toBe(0);
     expect(result.accuracy).toBe(0);
+    expect(result.missedLetters).toEqual({});
     expect(result.flagged).toBe(false);
   });
 
@@ -94,6 +95,7 @@ describe("score", () => {
     // 7 correct chars ("the" + " " + "cat"), 8 total non-backspace keypresses (1 mistake)
     expect(result.correctChars).toBe(7);
     expect(result.accuracy).toBe(87.5);
+    expect(result.missedLetters).toEqual({ h: 1 });
     expect(result.rawWpm).toBeGreaterThanOrEqual(result.wpm);
   });
 

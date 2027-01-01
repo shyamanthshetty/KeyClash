@@ -1,6 +1,7 @@
 import { and, eq, lte, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { auth } from "@/auth";
 import { getHttpDb } from "@/lib/db";
 import { attempts, challenges, invitees } from "@/lib/db/schema";
 import { score, type FlagReason } from "@/lib/scoring";
@@ -42,6 +43,8 @@ export async function POST(request: Request) {
     .select({
       attemptId: attempts.id,
       inviteeId: attempts.inviteeId,
+      attemptUserId: attempts.userId,
+      inviteeUserId: invitees.userId,
       status: attempts.status,
       startedAt: attempts.startedAt,
       seed: challenges.seed,
@@ -104,6 +107,8 @@ export async function POST(request: Request) {
 
   const flagged = flagReasons.length > 0;
   const finishedAt = new Date();
+  const resolvedUserId =
+    row.attemptUserId ?? row.inviteeUserId ?? (await auth())?.user?.id ?? null;
 
   const updated = await db
     .update(attempts)
@@ -113,6 +118,8 @@ export async function POST(request: Request) {
       wpm: scored.wpm,
       rawWpm: scored.rawWpm,
       accuracy: scored.accuracy,
+      missedLetters: scored.missedLetters,
+      ...(resolvedUserId ? { userId: resolvedUserId } : {}),
       flagged,
       flagReasons,
       keystrokes,
@@ -132,6 +139,7 @@ export async function POST(request: Request) {
     wpm: scored.wpm,
     rawWpm: scored.rawWpm,
     accuracy: scored.accuracy,
+    missedLetters: scored.missedLetters,
     flagged,
     flagReasons,
     attemptsRemaining: Math.max(0, row.maxAttempts - row.attemptsUsed),

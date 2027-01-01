@@ -18,6 +18,7 @@ export interface ScoreResult {
   correctChars: number;
   totalTypedChars: number;
   elapsedMs: number;
+  missedLetters: Record<string, number>;
   flagged: boolean;
   flagReasons: FlagReason[];
 }
@@ -27,6 +28,7 @@ export interface TypingReplayState {
   currentWordIndex: number;
   correctKeypresses: number;
   totalKeypresses: number;
+  missedLetters: Record<string, number>;
   finished: boolean;
 }
 
@@ -45,6 +47,7 @@ export function replayKeystrokes(
   let currentWordIndex = 0;
   let correctKeypresses = 0;
   let totalKeypresses = 0;
+  const missedLetters: Record<string, number> = {};
   let finished = false;
 
   for (const event of keystrokes) {
@@ -108,6 +111,9 @@ export function replayKeystrokes(
 
       if (charPos < expectedWord.length && key === expectedWord[charPos]) {
         correctKeypresses++;
+      } else if (charPos < expectedWord.length) {
+        const expectedChar = expectedWord[charPos].toLowerCase();
+        missedLetters[expectedChar] = (missedLetters[expectedChar] ?? 0) + 1;
       }
 
       // In words mode, completing the final word's last character accurately finishes the test
@@ -126,6 +132,7 @@ export function replayKeystrokes(
     currentWordIndex,
     correctKeypresses,
     totalKeypresses,
+    missedLetters,
     finished,
   };
 }
@@ -156,6 +163,7 @@ export function score(
       correctChars: 0,
       totalTypedChars: 0,
       elapsedMs: options.mode === "time" ? options.amount * 1000 : 0,
+      missedLetters: {},
       flagged: false,
       flagReasons: [],
     };
@@ -259,6 +267,7 @@ export function score(
     correctChars,
     totalTypedChars: state.totalKeypresses,
     elapsedMs,
+    missedLetters: state.missedLetters,
     flagged: flagReasons.length > 0,
     flagReasons,
   };

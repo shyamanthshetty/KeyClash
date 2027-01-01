@@ -1,6 +1,7 @@
 import { and, eq, lt, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { attempts, challenges, invitees } from "@/lib/db/schema";
 import { getAttemptSeed } from "@/lib/words";
@@ -27,12 +28,15 @@ export async function POST(request: Request) {
   }
 
   const { token, displayName } = parsed.data;
+  const session = await auth();
+  const sessionUserId = session?.user?.id ?? null;
   const db = getDb();
 
   const result = await db.transaction(async (tx) => {
     const [row] = await tx
       .select({
         inviteeId: invitees.id,
+        inviteeUserId: invitees.userId,
         nameLocked: invitees.nameLocked,
         challengeId: challenges.id,
         mode: challenges.mode,
@@ -64,12 +68,14 @@ export async function POST(request: Request) {
     }
 
     // Atomic conditional increment: prevents race conditions under parallel requests
+    const resolvedUserId = row.inviteeUserId ?? sessionUserId;
     const updated = await tx
       .update(invitees)
       .set({
         attemptsUsed: sql`${invitees.attemptsUsed} + 1`,
         nameLocked: true,
         ...(displayName && !row.nameLocked ? { displayName } : {}),
+        ...(sessionUserId && !row.inviteeUserId ? { userId: sessionUserId } : {}),
       })
       .where(
         and(
@@ -92,6 +98,7 @@ export async function POST(request: Request) {
       .values({
         inviteeId: row.inviteeId,
         challengeId: row.challengeId,
+        userId: resolvedUserId,
         status: "started",
         startedAt: new Date(),
       })
