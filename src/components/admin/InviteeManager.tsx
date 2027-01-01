@@ -1,11 +1,17 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useRef, useState, useTransition, useActionState } from "react";
 import {
   addInviteesAction,
   resetInviteeAttemptsAction,
   type AddInviteesState,
 } from "@/app/admin/challenges/[id]/actions";
+
+interface TaggedUserOption {
+  id: string;
+  username: string | null;
+  email: string;
+}
 
 export interface InviteeRow {
   id: string;
@@ -33,7 +39,38 @@ export function InviteeManager({
   const [state, formAction, pending] = useActionState(boundAction, initialState);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [namesInput, setNamesInput] = useState("");
+  const [userQuery, setUserQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<TaggedUserOption[]>([]);
+  const [taggedUsers, setTaggedUsers] = useState<TaggedUserOption[]>([]);
   const [resetting, startReset] = useTransition();
+  const searchAbortRef = useRef<AbortController | null>(null);
+
+  function handleUserQueryChange(rawValue: string) {
+    setUserQuery(rawValue);
+    const q = rawValue.trim();
+    searchAbortRef.current?.abort();
+
+    if (!q) {
+      setSearchResults([]);
+      return;
+    }
+
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+
+    fetch(`/api/admin/users/search?q=${encodeURIComponent(q)}`, {
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : { users: [] }))
+      .then((data: { users?: TaggedUserOption[] }) => {
+        if (!controller.signal.aborted) {
+          setSearchResults(data.users ?? []);
+        }
+      })
+      .catch(() => {
+        // Ignore aborted requests
+      });
+  }
 
   async function handleCopyLink(invitee: InviteeRow) {
     const url = `${window.location.origin}/c/${invitee.token}`;
@@ -54,15 +91,18 @@ export function InviteeManager({
         action={async (formData) => {
           await formAction(formData);
           setNamesInput("");
+          setTaggedUsers([]);
+          setUserQuery("");
+          setSearchResults([]);
         }}
-        className="flex flex-col gap-3 rounded border border-[#2E302C] bg-[#1E201D] p-6"
+        className="flex flex-col gap-4 rounded border border-[#2E302C] bg-[#1E201D] p-6"
       >
         <div>
           <h2 className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
             ADD INVITEES
           </h2>
           <p className="mt-1 text-xs text-[#91918E]">
-            Enter one name per line (or comma-separated) to generate shareable links.
+            Tag registered contestants by @username/email or enter guest names below.
           </p>
         </div>
 
@@ -77,10 +117,83 @@ export function InviteeManager({
           </div>
         )}
 
+        <input
+          type="hidden"
+          name="taggedUserIds"
+          value={taggedUsers.map((u) => u.id).join(",")}
+        />
+
+        <div className="flex flex-col gap-2">
+          <span className="font-mono text-[10px] font-semibold tracking-[0.1em] text-[#91918E] uppercase">
+            TAG REGISTERED USERS
+          </span>
+          <input
+            type="text"
+            value={userQuery}
+            onChange={(e) => handleUserQueryChange(e.target.value)}
+            placeholder="Search by username or email..."
+            className="rounded border border-[#2E302C] bg-[#191A18] px-3.5 py-2 font-mono text-xs text-[#F2F1ED] placeholder-[#91918E]/50 outline-none focus:border-[#FF5500]"
+          />
+
+          {searchResults.length > 0 && (
+            <div className="flex flex-col divide-y divide-[#2E302C] rounded border border-[#2E302C] bg-[#191A18]">
+              {searchResults.map((u) => {
+                const alreadyAdded = taggedUsers.some((t) => t.id === u.id);
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    disabled={alreadyAdded}
+                    onClick={() => {
+                      if (!alreadyAdded) {
+                        setTaggedUsers((prev) => [...prev, u]);
+                      }
+                      setUserQuery("");
+                      setSearchResults([]);
+                    }}
+                    className="flex items-center justify-between px-3.5 py-2 text-left font-mono text-xs text-[#F2F1ED] transition-colors duration-80 hover:bg-[#222420] disabled:opacity-40"
+                  >
+                    <span>
+                      {u.username ? `@${u.username}` : u.email}{" "}
+                      <span className="text-[#91918E]">({u.email})</span>
+                    </span>
+                    <span className="text-[10px] text-[#FF5500] uppercase">
+                      {alreadyAdded ? "TAGGED" : "+ TAG"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {taggedUsers.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {taggedUsers.map((u) => (
+                <span
+                  key={u.id}
+                  className="inline-flex items-center gap-2 rounded border border-[#FF5500]/40 bg-[#FF5500]/10 px-2.5 py-1 font-mono text-[11px] text-[#F2F1ED]"
+                >
+                  <span>{u.username ? `@${u.username}` : u.email}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTaggedUsers((prev) => prev.filter((item) => item.id !== u.id))
+                    }
+                    className="text-[#91918E] hover:text-[#FF3B30]"
+                    aria-label="Remove tagged user"
+                  >
+                    ✕
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
         <textarea
           name="names"
           rows={3}
-          required
+          required={taggedUsers.length === 0}
           value={namesInput}
           onChange={(e) => setNamesInput(e.target.value)}
           placeholder={"Alice Johnson\nBob Smith"}

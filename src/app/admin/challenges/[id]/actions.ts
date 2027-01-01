@@ -1,11 +1,11 @@
 "use server";
 
 import crypto from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { attempts, auditLogs, challenges, invitees } from "@/lib/db/schema";
+import { attempts, auditLogs, challenges, invitees, users } from "@/lib/db/schema";
 
 export interface AddInviteesState {
   error?: string;
@@ -30,10 +30,20 @@ export async function addInviteesAction(
     .map((n) => n.trim())
     .filter((n) => n.length > 0);
 
-  if (names.length === 0) {
-    return { error: "Enter at least one invitee name." };
+  const rawTaggedIds = String(formData.get("taggedUserIds") ?? "");
+  const taggedUserIds = Array.from(
+    new Set(
+      rawTaggedIds
+        .split(",")
+        .map((id) => id.trim())
+        .filter((id) => id.length > 0)
+    )
+  );
+
+  if (names.length === 0 && taggedUserIds.length === 0) {
+    return { error: "Enter at least one invitee name or tag a registered user." };
   }
-  if (names.length > 50) {
+  if (names.length + taggedUserIds.length > 50) {
     return { error: "You can add up to 50 invitees at a time." };
   }
   if (names.some((n) => n.length > 60)) {
@@ -51,16 +61,41 @@ export async function addInviteesAction(
     return { error: "Challenge not found." };
   }
 
-  await db.insert(invitees).values(
-    names.map((displayName) => ({
+  const taggedUsers =
+    taggedUserIds.length > 0
+      ? await db
+          .select({
+            id: users.id,
+            username: users.username,
+            email: users.email,
+          })
+          .from(users)
+          .where(inArray(users.id, taggedUserIds))
+      : [];
+
+  const rowsToInsert = [
+    ...taggedUsers.map((u) => ({
+      challengeId,
+      userId: u.id,
+      token: crypto.randomBytes(16).toString("hex"),
+      displayName: u.username ? `@${u.username}` : u.email,
+      nameLocked: true,
+    })),
+    ...names.map((displayName) => ({
       challengeId,
       token: crypto.randomBytes(16).toString("hex"),
       displayName,
-    }))
-  );
+    })),
+  ];
+
+  if (rowsToInsert.length === 0) {
+    return { error: "No valid invitees or tagged users found." };
+  }
+
+  await db.insert(invitees).values(rowsToInsert);
 
   revalidatePath(`/admin/challenges/${challengeId}`);
-  return { addedCount: names.length };
+  return { addedCount: rowsToInsert.length };
 }
 
 export async function toggleChallengeStatusAction(
