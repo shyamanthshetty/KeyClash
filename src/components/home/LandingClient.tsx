@@ -106,7 +106,7 @@ export function LandingClient() {
           <div className="flex items-center justify-between gap-4 border-t border-[#2E302C] pt-3">
             <span className="text-xs text-[#91918E]">No invite token yet?</span>
             <Link
-              href="/dev/typing"
+              href="/practice"
               className="inline-flex items-center gap-1.5 rounded border border-[#2E302C] bg-[#222420] px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.1em] text-[#F2F1ED] uppercase transition-colors duration-80 hover:border-[#464744] hover:bg-[#2A2C27]"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#2EE59D]" />

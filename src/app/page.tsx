@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { LandingClient } from "@/components/home/LandingClient";
+import { HeaderAuthNav } from "@/components/ui/HeaderAuthNav";
 import { KeyClashLogoMark } from "@/components/ui/KeyClashLogoMark";
 
 export default function Home() {
@@ -14,21 +16,13 @@ export default function Home() {
             </span>
           </Link>
 
-          <nav className="flex items-center gap-6 font-mono text-[11px] font-semibold tracking-[0.1em] uppercase">
-            <Link
-              href="/dev/typing"
-              className="text-[#91918E] transition-colors duration-80 hover:text-[#F2F1ED]"
-            >
-              PRACTICE
-            </Link>
-            <Link
-              href="/admin"
-              prefetch={false}
-              className="rounded border border-[#2E302C] bg-[#222420] px-4 py-2 text-[#F2F1ED] transition-colors duration-80 hover:border-[#464744] hover:bg-[#2A2C27]"
-            >
-              ADMIN LOGIN
-            </Link>
-          </nav>
+          <Suspense
+            fallback={
+              <div className="h-7 w-40 rounded border border-[#2E302C] bg-[#1E201D]" />
+            }
+          >
+            <HeaderAuthNav showPractice />
+          </Suspense>
         </div>
       </header>
 
