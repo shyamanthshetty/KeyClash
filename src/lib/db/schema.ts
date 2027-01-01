@@ -5,6 +5,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   real,
   text,
   timestamp,
@@ -12,7 +13,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-export const userRoleEnum = pgEnum("user_role", ["superadmin", "admin"]);
+export const userRoleEnum = pgEnum("user_role", [
+  "superadmin",
+  "admin",
+  "contestant",
+]);
 export const challengeModeEnum = pgEnum("challenge_mode", ["time", "words"]);
 export const challengeStatusEnum = pgEnum("challenge_status", ["active", "closed"]);
 export const attemptStatusEnum = pgEnum("attempt_status", [
@@ -29,10 +34,30 @@ export interface KeystrokeEvent {
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
   email: text("email").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
-  role: userRoleEnum("role").notNull().default("admin"),
+  username: text("username").unique(),
+  passwordHash: text("password_hash"),
+  role: userRoleEnum("role").notNull().default("contestant"),
+  image: text("image"),
+  emailVerified: timestamp("email_verified", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const oauthAccounts = pgTable(
+  "oauth_accounts",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    providerAccountId: text("provider_account_id").notNull(),
+    type: text("type").notNull().default("oauth"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.provider, table.providerAccountId] }),
+    index("oauth_accounts_user_id_idx").on(table.userId),
+  ]
+);
 
 export const challenges = pgTable(
   "challenges",
@@ -63,6 +88,7 @@ export const invitees = pgTable(
     challengeId: uuid("challenge_id")
       .notNull()
       .references(() => challenges.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     token: text("token").notNull(),
     displayName: text("display_name").notNull(),
     nameLocked: boolean("name_locked").notNull().default(false),
@@ -72,6 +98,7 @@ export const invitees = pgTable(
   (table) => [
     uniqueIndex("invitees_token_uidx").on(table.token),
     index("invitees_challenge_id_idx").on(table.challengeId),
+    index("invitees_user_id_idx").on(table.userId),
   ]
 );
 
@@ -85,6 +112,7 @@ export const attempts = pgTable(
     challengeId: uuid("challenge_id")
       .notNull()
       .references(() => challenges.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     status: attemptStatusEnum("status").notNull().default("started"),
     startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
@@ -95,15 +123,42 @@ export const attempts = pgTable(
     flagReasons: jsonb("flag_reasons").$type<string[]>().default([]).notNull(),
     reviewedByAdmin: boolean("reviewed_by_admin").notNull().default(false),
     keystrokes: jsonb("keystrokes").$type<KeystrokeEvent[]>(),
+    missedLetters: jsonb("missed_letters")
+      .$type<Record<string, number>>()
+      .default({})
+      .notNull(),
   },
   (table) => [
     index("attempts_invitee_id_idx").on(table.inviteeId),
+    index("attempts_user_id_idx").on(table.userId),
     index("attempts_challenge_status_flagged_idx").on(
       table.challengeId,
       table.status,
       table.flagged
     ),
   ]
+);
+
+export const practiceRuns = pgTable(
+  "practice_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    mode: challengeModeEnum("mode").notNull(),
+    amount: integer("amount").notNull(),
+    seed: text("seed").notNull(),
+    wpm: integer("wpm").notNull(),
+    rawWpm: integer("raw_wpm").notNull(),
+    accuracy: real("accuracy").notNull(),
+    missedLetters: jsonb("missed_letters")
+      .$type<Record<string, number>>()
+      .default({})
+      .notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("practice_runs_user_id_idx").on(table.userId)]
 );
 
 export const auditLogs = pgTable(
