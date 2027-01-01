@@ -24,7 +24,11 @@ export const metadata: Metadata = {
     "Invite-only, deterministic typing challenges with attempt limits and live leaderboards.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"
